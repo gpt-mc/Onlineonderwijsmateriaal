@@ -139,9 +139,6 @@
                     Importeren
                 </button>
                 <input type="file" id="importFile" class="hidden" accept=".json" onchange="importData(event)">
-                <button onclick="resetAllDataConfirmation()" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition">
-                    Reset Alles
-                </button>
             </div>
         </div>
     </header>
@@ -301,12 +298,28 @@
                 </button>
             </div>
             <div class="space-y-4">
+                <!-- Type keuze -->
                 <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-1">Afkorting Opleiding (bijv. SW, TP, HRM)</label>
+                    <label class="block text-xs font-semibold text-slate-500 mb-2">Type</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="program-type-option cursor-pointer rounded-xl border-2 border-indigo-500 bg-indigo-50 p-3 flex flex-col gap-1 transition" id="typeOptOpleiding" onclick="selectProgramType('opleiding')">
+                            <input type="radio" name="programType" value="opleiding" class="hidden" checked>
+                            <span class="text-xs font-bold text-slate-800">Opleiding</span>
+                            <span class="text-[10px] text-slate-500 leading-tight">4 blokken van 10 weken (40 weken totaal)</span>
+                        </label>
+                        <label class="program-type-option cursor-pointer rounded-xl border-2 border-slate-200 bg-white p-3 flex flex-col gap-1 transition" id="typeOptLesreeks" onclick="selectProgramType('lesreeks')">
+                            <input type="radio" name="programType" value="lesreeks" class="hidden">
+                            <span class="text-xs font-bold text-slate-800">Lesreeks</span>
+                            <span class="text-[10px] text-slate-500 leading-tight">1 blok van 10 weken</span>
+                        </label>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Afkorting (bijv. SW, TP, HRM)</label>
                     <input type="text" id="newProgramId" placeholder="SW" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm font-semibold uppercase">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-1">Volledige Naam Opleiding (Optioneel)</label>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Volledige Naam (Optioneel)</label>
                     <input type="text" id="newProgramName" placeholder="Social Work" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm">
                 </div>
                 <div class="pt-2 flex justify-end gap-2">
@@ -656,6 +669,12 @@
                 "Blok 2": generateEmptyBlock(),
                 "Blok 3": generateEmptyBlock(),
                 "Blok 4": generateEmptyBlock()
+            };
+        }
+
+        function generateEmptyLesreeks() {
+            return {
+                "Blok 1": generateEmptyBlock()
             };
         }
 
@@ -1198,14 +1217,33 @@
         }
 
         // Modals Toggle Handlers
+        function selectProgramType(type) {
+            document.querySelector(`input[value="${type}"]`).checked = true;
+            const optOpleiding = document.getElementById("typeOptOpleiding");
+            const optLesreeks = document.getElementById("typeOptLesreeks");
+            if (type === "opleiding") {
+                optOpleiding.classList.replace("border-slate-200", "border-indigo-500");
+                optOpleiding.classList.replace("bg-white", "bg-indigo-50");
+                optLesreeks.classList.replace("border-indigo-500", "border-slate-200");
+                optLesreeks.classList.replace("bg-indigo-50", "bg-white");
+            } else {
+                optLesreeks.classList.replace("border-slate-200", "border-indigo-500");
+                optLesreeks.classList.replace("bg-white", "bg-indigo-50");
+                optOpleiding.classList.replace("border-indigo-500", "border-slate-200");
+                optOpleiding.classList.replace("bg-indigo-50", "bg-white");
+            }
+        }
+
         function openProgramModal() {
             document.getElementById("programModal").classList.remove("hidden");
+            selectProgramType("opleiding");
         }
 
         function closeProgramModal() {
             document.getElementById("programModal").classList.add("hidden");
             document.getElementById("newProgramId").value = "";
             document.getElementById("newProgramName").value = "";
+            selectProgramType("opleiding");
         }
 
         function openTeamModal() {
@@ -1389,7 +1427,8 @@
                 return;
             }
 
-            appState.programs[pId] = generateEmptyProgram();
+            const selectedType = document.querySelector('input[name="programType"]:checked')?.value || "opleiding";
+            appState.programs[pId] = selectedType === "lesreeks" ? generateEmptyLesreeks() : generateEmptyProgram();
             appState.currentProgram = pId;
             appState.currentBlock = "Blok 1";
 
