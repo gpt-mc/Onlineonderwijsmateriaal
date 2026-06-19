@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SW Contentontwikkeling Planner</title>
+    <!-- Tailwind CSS voor moderne styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts voor strakke typografie -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Supabase (database + Google-login) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Eigen configuratie (Supabase-gegevens) -->
+    <script src="config.js"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        /* Subtiele animaties voor statusovergangen */
+        .deliverable-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Laadscherm (verbergt de app tot de login gecontroleerd is) -->
+    <div id="bootOverlay" class="fixed inset-0 z-[100] bg-slate-50 flex items-center justify-center">
+        <div class="flex flex-col items-center gap-3 text-slate-500">
+            <svg class="w-8 h-8 animate-spin text-indigo-600" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+            <span class="text-sm font-semibold">Bezig met laden…</span>
+        </div>
+    </div>
+
+    <!-- Inlogscherm -->
+    <div id="authOverlay" class="hidden fixed inset-0 z-[100] bg-slate-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-8 text-center">
+            <div class="mx-auto p-3 bg-indigo-600 text-white rounded-2xl w-fit mb-4">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+            </div>
+            <h1 class="text-2xl font-extrabold text-slate-900">SW Contentontwikkeling Planner</h1>
+            <p class="text-slate-500 mt-2 text-sm">Log in met je Maas College-account om de gedeelde planning te openen.</p>
+            <button onclick="signInWithGoogle()" class="mt-6 w-full flex items-center justify-center gap-3 px-4 py-3 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl font-semibold text-slate-700 transition shadow-sm">
+                <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0012 23z"/><path fill="#FBBC05" d="M5.84 14.1a6.6 6.6 0 010-4.2V7.06H2.18a11 11 0 000 9.88l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 002.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/></svg>
+                Inloggen met Google
+            </button>
+            <p id="authError" class="hidden mt-4 text-sm text-red-600"></p>
+        </div>
+    </div>
+
+    <!-- Header / Navigatie -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-indigo-600 text-white rounded-xl shadow-md shadow-indigo-200">
+                    <!-- Dashboard Icon -->
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight text-slate-900">Studie Planner</h1>
+                    <p class="text-xs text-slate-500">Ontwikkeling van onderwijscontent & deliverables</p>
+                </div>
+            </div>
+
+            <!-- Globale acties en data beheer -->
+            <div class="flex flex-wrap items-center gap-2 self-end sm:self-auto">
+                <span id="cloudStatus" class="hidden items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 rounded-lg"></span>
+                <span id="userBadge" class="hidden items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 rounded-lg"></span>
+                <button id="logoutBtn" onclick="signOut()" class="hidden items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+                    Uitloggen
+                </button>
+                <button onclick="exportData()" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Exporteren
+                </button>
+                <button onclick="triggerImport()" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                    Importeren
+                </button>
+                <input type="file" id="importFile" class="hidden" accept=".json" onchange="importData(event)">
+                <button onclick="resetAllDataConfirmation()" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition">
+                    Reset Alles
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hoofdinhoud -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        
+        <!-- Opleiding & Blok Selectie balk -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 mb-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            
+            <!-- Linkerzijde: Opleiding selectie & Toevoegen -->
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="w-full sm:w-auto">
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Opleiding</label>
+                    <div class="flex items-center gap-2">
+                        <select id="programSelect" onchange="selectProgram(this.value)" class="bg-slate-100 border-0 text-slate-800 text-sm font-bold rounded-lg focus:ring-2 focus:ring-indigo-500 p-2.5 pr-8 cursor-pointer">
+                            <!-- Dynamisch gevuld -->
+                        </select>
+                        <button onclick="openProgramModal()" class="p-2.5 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 rounded-lg transition" title="Opleiding Toevoegen">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                        </button>
+                        <button onclick="confirmDeleteProgram()" class="p-2.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg transition" title="Geselecteerde Opleiding Verwijderen">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rechterzijde: Blok Tabs & Totaaltelling -->
+            <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Blokken & Totale Voortgang Opleiding</label>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="inline-flex p-1 bg-slate-100 rounded-xl" id="blockTabsContainer">
+                            <!-- Dynamisch gevuld (Blok 1 t/m 4) -->
+                        </div>
+                        <!-- Totaaltelling van alle 4 de blokken samen -->
+                        <div class="bg-indigo-50 text-indigo-700 text-xs font-bold px-3.5 py-2 rounded-xl border border-indigo-100 flex items-center gap-2 shadow-sm" id="grandTotalTally" title="Totale voortgang over alle 4 de blokken (40 weken)">
+                            <span class="inline-block w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
+                            <span>Opleiding Totaal: <span id="grandTotalText" class="font-extrabold">0/0 (0%)</span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Stats, Bulk Acties & Teambeheer -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <!-- Geselecteerd Overzicht -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+                <div>
+                    <span class="text-xs font-semibold text-indigo-600 uppercase tracking-wider">Huidige Selectie</span>
+                    <h2 class="text-2xl font-extrabold text-slate-900 mt-1" id="currentSelectionTitle">SW - Blok 1</h2>
+                    
+                    <!-- Klein overzicht van actieve gekoppelde teamleden -->
+                    <div class="mt-3">
+                        <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Gekoppelde docenten:</span>
+                        <div class="flex flex-wrap gap-1 mt-1" id="activeProgramTeamAvatars">
+                            <!-- Dynamische avatars -->
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4 flex gap-2">
+                    <button onclick="setAllBlockDeliverables('gerealiseerd')" class="text-xs px-2.5 py-1.5 bg-green-50 text-green-700 font-semibold rounded-md hover:bg-green-100 transition">Alles Gerealiseerd</button>
+                    <button onclick="setAllBlockDeliverables('open')" class="text-xs px-2.5 py-1.5 bg-slate-50 text-slate-600 font-semibold rounded-md hover:bg-slate-100 transition">Alles Resetten</button>
+                </div>
+            </div>
+
+            <!-- Voortgangsbalk & Statistieken -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <div>
+                            <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Totale Voortgang Blok</span>
+                            <div class="flex items-baseline gap-2 mt-1">
+                                <span class="text-3xl font-extrabold text-slate-900" id="blockProgressPercentage">0%</span>
+                                <span class="text-xs text-slate-500" id="blockProgressFraction">0 van de 0 afgerond</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden mb-4">
+                        <div id="blockProgressBar" class="bg-gradient-to-r from-indigo-500 to-emerald-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+                
+                <!-- Snelkoppeling eigenaar bulk -->
+                <div class="pt-3 border-t border-slate-100 flex flex-col gap-2">
+                    <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Bulk-eigenaar instellen (10 weken):</span>
+                    <div class="flex gap-2">
+                        <select id="bulkOwnerSelect" class="text-xs px-2 py-1.5 border border-slate-200 rounded-md focus:ring-1 focus:ring-indigo-500 focus:outline-none w-full bg-slate-50 font-semibold">
+                            <!-- Gevuld met teamleden -->
+                        </select>
+                        <button onclick="applyBulkOwner()" class="text-xs bg-indigo-600 text-white px-3 py-1.5 rounded-md hover:bg-indigo-700 transition font-bold shrink-0">Toepassen</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NIEUW: Teambeheer Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Team & Projecttoewijzing</span>
+                        <button onclick="openTeamModal()" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                            Beheer
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mb-3">Gekoppelde personen aan deze opleiding voeren taken uit en registreren voltooiing.</p>
+                    
+                    <div class="space-y-2 max-h-[110px] overflow-y-auto pr-1" id="currentTeamList">
+                        <!-- Dynamische lijst van gekoppelde teamleden -->
+                    </div>
+                </div>
+                <div class="pt-3 border-t border-slate-100">
+                    <span class="text-[10px] text-slate-400 font-bold">Totaal in team: <span id="totalTeamCount" class="text-slate-800">0</span> personen</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters / Legenda -->
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div class="flex items-center gap-4 text-xs font-semibold">
+                <span class="text-slate-400 uppercase tracking-wider">Legenda / Status:</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-slate-200 border border-slate-300 block"></span> Openstaand</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-blue-100 border border-blue-300 block"></span> Mee bezig</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-emerald-100 border border-emerald-300 block"></span> Gerealiseerd (met initialen)</span>
+            </div>
+            
+            <div class="flex gap-2">
+                <button id="filter-all" onclick="setFilter('all')" class="px-3 py-1 text-xs font-semibold rounded-lg bg-indigo-100 text-indigo-700">Alles tonen</button>
+                <button id="filter-todo" onclick="setFilter('todo')" class="px-3 py-1 text-xs font-semibold rounded-lg bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition">Alleen openstaand & bezig</button>
+            </div>
+        </div>
+
+        <!-- Weken overzicht (Cards) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6" id="weeksContainer">
+            <!-- Dynamisch opgebouwd via Javascript -->
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-12 py-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-400">
+            <p>&copy; 2026 Contentontwikkeling Planner. Ontworpen voor de opleiding Social Work en uitbreidbaar naar elke opleiding.</p>
+        </div>
+    </footer>
+
+    <!-- Modals / Overlays -->
+    
+    <!-- 1. Opleiding Toevoegen Modal -->
+    <div id="programModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 mx-4">
+            <div class="flex justify-between items-start mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Nieuwe Opleiding Toevoegen</h3>
+                <button onclick="closeProgramModal()" class="text-slate-400 hover:text-slate-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Afkorting Opleiding (bijv. SW, TP, HRM)</label>
+                    <input type="text" id="newProgramId" placeholder="SW" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm font-semibold uppercase">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Volledige Naam Opleiding (Optioneel)</label>
+                    <input type="text" id="newProgramName" placeholder="Social Work" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm">
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button onclick="closeProgramModal()" class="px-4 py-2 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Annuleren</button>
+                    <button onclick="createNewProgram()" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition shadow-md shadow-indigo-100">Toevoegen</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Team Beheer Modal -->
+    <div id="teamModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full p-6 mx-4">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900">Docenten & Teambeheer</h3>
+                    <p class="text-xs text-slate-500">Voeg teamleden toe en koppel ze aan specifieke opleidingen.</p>
+                </div>
+                <button onclick="closeTeamModal()" class="text-slate-400 hover:text-slate-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <!-- Nieuw teamlid toevoegen -->
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 mb-4">
+                <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Nieuw Teamlid Toevoegen</h4>
+                <div class="flex gap-2">
+                    <input type="text" id="newPersonName" placeholder="Naam docent / ontwikkelaar" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-xs font-semibold">
+                    <button onclick="addNewPerson()" class="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition">Voeg toe</button>
+                </div>
+            </div>
+
+            <!-- Lijst van alle personen met hun gekoppelde opleidingen -->
+            <div class="space-y-3 max-h-[250px] overflow-y-auto pr-1" id="globalTeamSettingsList">
+                <!-- Dynamisch opgebouwde lijst met checkboxes per opleiding -->
+            </div>
+
+            <div class="pt-4 border-t border-slate-100 flex justify-end">
+                <button onclick="closeTeamModal()" class="px-5 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition">Klaar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Wie heeft dit voltooid? Pop-up Modal -->
+    <div id="completionModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-6 mx-4">
+            <h3 class="text-base font-extrabold text-slate-900 mb-1">Taak Afronden</h3>
+            <p class="text-xs text-slate-500 mb-4">Wie heeft deze deliverable op status <strong class="text-emerald-600">Voltooid</strong> gezet?</p>
+            
+            <div class="space-y-2 max-h-[200px] overflow-y-auto pr-1" id="completionSelectorButtons">
+                <!-- Dynamische knoppen per gekoppelde persoon -->
+            </div>
+            
+            <div class="pt-4 mt-3 border-t border-slate-100 flex justify-between gap-2">
+                <button onclick="cancelCompletion()" class="px-3 py-2 text-xs font-bold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-xl transition w-full">Annuleren</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Custom Melding (Toast) -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 transform translate-y-10 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 z-50">
+        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+        <span id="toastMessage">Actie succesvol uitgevoerd!</span>
+    </div>
+
+    <!-- 5. Custom Bevestigings Modal -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-6 mx-4">
+            <h3 class="text-lg font-bold text-slate-900 mb-2" id="confirmTitle">Weet je het zeker?</h3>
+            <p class="text-xs text-slate-500 mb-6" id="confirmBody">Deze actie kan niet ongedaan gemaakt worden.</p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Annuleren</button>
+                <button id="confirmYesBtn" class="px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl transition">Bevestigen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Javascript - Logica -->
+    <script>
+        // Deliverables lijst
+        const DELIVERABLES = [
+            "Leerdoelen", 
+            "Briefing", 
+            "PPT", 
+            "Infographic", 
+            "Video", 
+            "Podcast", 
+            "Quiz", 
+            "Flashcards",
+            "Tekstbestanden",
+            "Vaardigheidsopdrachten",
+            "Verwerkingsopdrachten"
+        ];
+        
+        // Globale applicatiestate
+        let appState = {
+            programs: {},
+            people: [], // Array van { id, name, programs: [] }
+            currentProgram: "SW",
+            currentBlock: "Blok 1",
+            currentFilter: "all"
+        };
+
+        // Tijdelijke opslag voor de geselecteerde taak tijdens voltooiings-toewijzing
+        let pendingCompletion = null;
+
+        // ============================================================
+        //  Cloud-sync via Supabase (database + Google-login)
+        //  Configuratie staat in config.js (window.OOK_CONFIG).
+        //  Als die niet is ingevuld, werkt de app lokaal (alleen deze browser).
+        // ============================================================
+        const CLOUD = {
+            client: null,
+            enabled: false,
+            ready: false,      // pas true nadat de eerste lading klaar is
+            user: null,
+            saveTimer: null,
+            rowId: "sw-planner",  // vaste sleutel: één gedeelde planning
+            lastServerUpdate: null
+        };
+
+        function cloudConfigured() {
+            const c = window.OOK_CONFIG || {};
+            return c.SUPABASE_URL && !String(c.SUPABASE_URL).includes("VUL_HIER")
+                && c.SUPABASE_ANON_KEY && !String(c.SUPABASE_ANON_KEY).includes("VUL_HIER");
+        }
+
+        function allowedDomain() {
+            return ((window.OOK_CONFIG && window.OOK_CONFIG.ALLOWED_DOMAIN) || "").toLowerCase();
+        }
+
+        // -- Schermen tonen/verbergen --
+        function showElement(id, show, displayClass) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.toggle("hidden", !show);
+            if (show && displayClass) el.classList.add(displayClass);
+        }
+        function showBoot()  { showElement("bootOverlay", true);  showElement("authOverlay", false); }
+        function showLogin(message) {
+            showElement("bootOverlay", false);
+            showElement("authOverlay", true);
+            const err = document.getElementById("authError");
+            if (err) { err.classList.toggle("hidden", !message); err.textContent = message || ""; }
+        }
+        function showApp() {
+            showElement("bootOverlay", false);
+            showElement("authOverlay", false);
+        }
+
+        function setCloudStatus(text, isError) {
+            const el = document.getElementById("cloudStatus");
+            if (!el) return;
+            el.classList.remove("hidden");
+            el.classList.add("inline-flex");
+            el.textContent = text;
+            el.classList.toggle("text-emerald-700", !isError);
+            el.classList.toggle("bg-emerald-50", !isError);
+            el.classList.toggle("text-red-700", !!isError);
+            el.classList.toggle("bg-red-50", !!isError);
+        }
+
+        function showUser(email) {
+            const badge = document.getElementById("userBadge");
+            const logout = document.getElementById("logoutBtn");
+            if (badge) { badge.textContent = email; badge.classList.remove("hidden"); badge.classList.add("inline-flex"); }
+            if (logout) { logout.classList.remove("hidden"); logout.classList.add("inline-flex"); }
+        }
+
+        // -- Opstarten --
+        async function bootstrap() {
+            if (!cloudConfigured()) {
+                // Lokale modus: app werkt zoals voorheen (alleen deze browser).
+                showApp();
+                initApp();
+                return;
+            }
+            CLOUD.enabled = true;
+            CLOUD.client = supabase.createClient(window.OOK_CONFIG.SUPABASE_URL, window.OOK_CONFIG.SUPABASE_ANON_KEY);
+            const { data } = await CLOUD.client.auth.getSession();
+            await handleSession(data ? data.session : null);
+            CLOUD.client.auth.onAuthStateChange((_event, session) => handleSession(session));
+        }
+
+        async function handleSession(session) {
+            if (CLOUD.ready) return; // al ingelogd en geladen
+            if (!session || !session.user) { showLogin(); return; }
+            const email = (session.user.email || "").toLowerCase();
+            const domain = allowedDomain();
+            if (domain && !email.endsWith(domain)) {
+                await CLOUD.client.auth.signOut();
+                showLogin("Alleen " + domain + "-accounts hebben toegang tot deze planner.");
+                return;
+            }
+            CLOUD.user = session.user;
+            showUser(email);
+            showBoot();
+            await loadStateFromCloud();
+            showApp();
+            initApp();
+            CLOUD.ready = true;
+            setCloudStatus("Opgeslagen in database", false);
+            startCloudWatch();
+        }
+
+        async function signInWithGoogle() {
+            if (!CLOUD.client) return;
+            const domain = allowedDomain().replace("@", "");
+            await CLOUD.client.auth.signInWithOAuth({
+                provider: "google",
+                options: {
+                    redirectTo: window.location.origin + window.location.pathname,
+                    queryParams: domain ? { hd: domain, prompt: "select_account" } : { prompt: "select_account" }
+                }
+            });
+        }
+
+        async function signOut() {
+            if (CLOUD.client) await CLOUD.client.auth.signOut();
+            window.location.reload();
+        }
+
+        async function loadStateFromCloud() {
+            try {
+                const { data, error } = await CLOUD.client
+                    .from("planner_state")
+                    .select("state, updated_at")
+                    .eq("id", CLOUD.rowId)
+                    .maybeSingle();
+                if (error) throw error;
+                if (data && data.state) {
+                    CLOUD.lastServerUpdate = data.updated_at;
+                    localStorage.setItem("study_planner_state_v3", JSON.stringify(data.state));
+                }
+            } catch (e) {
+                console.error("Laden uit database mislukt:", e);
+                showToast("Kon de planning niet uit de database laden.", true);
+            }
+        }
+
+        function scheduleCloudSave() {
+            if (!CLOUD.enabled || !CLOUD.ready) return;
+            clearTimeout(CLOUD.saveTimer);
+            setCloudStatus("Opslaan…", false);
+            CLOUD.saveTimer = setTimeout(saveStateToCloud, 800);
+        }
+
+        async function saveStateToCloud() {
+            if (!CLOUD.enabled || !CLOUD.user) return;
+            try {
+                const { data, error } = await CLOUD.client
+                    .from("planner_state")
+                    .upsert({
+                        id: CLOUD.rowId,
+                        state: appState,
+                        updated_at: new Date().toISOString(),
+                        updated_by: CLOUD.user.email
+                    })
+                    .select("updated_at")
+                    .single();
+                if (error) throw error;
+                if (data) CLOUD.lastServerUpdate = data.updated_at;
+                setCloudStatus("Opgeslagen in database", false);
+            } catch (e) {
+                console.error("Opslaan in database mislukt:", e);
+                setCloudStatus("Opslaan mislukt", true);
+            }
+        }
+
+        // Pikt wijzigingen van collega's op (bij terugkeer naar tabblad + elke 20s).
+        function startCloudWatch() {
+            window.addEventListener("focus", maybeRefreshFromCloud);
+            setInterval(maybeRefreshFromCloud, 20000);
+        }
+
+        async function maybeRefreshFromCloud() {
+            if (!CLOUD.enabled || !CLOUD.user) return;
+            try {
+                const { data, error } = await CLOUD.client
+                    .from("planner_state")
+                    .select("state, updated_at")
+                    .eq("id", CLOUD.rowId)
+                    .maybeSingle();
+                if (error || !data) return;
+                if (CLOUD.lastServerUpdate && data.updated_at !== CLOUD.lastServerUpdate) {
+                    CLOUD.lastServerUpdate = data.updated_at;
+                    appState = upgradeSavedData(data.state);
+                    localStorage.setItem("study_planner_state_v3", JSON.stringify(appState));
+                    renderProgramSelector();
+                    renderBlockTabs();
+                    renderDashboard();
+                    renderTeamInfo();
+                    showToast("Planning bijgewerkt met wijzigingen van een collega.");
+                }
+            } catch (e) { /* stil */ }
+        }
+
+        // Kleuren voor de initialen-badges
+        const AVATAR_BG_CLASSES = [
+            "bg-indigo-600 text-white",
+            "bg-emerald-600 text-white",
+            "bg-sky-600 text-white",
+            "bg-amber-600 text-white",
+            "bg-rose-600 text-white",
+            "bg-fuchsia-600 text-white",
+            "bg-violet-600 text-white",
+            "bg-teal-600 text-white"
+        ];
+
+        function getAvatarStyle(name) {
+            let hash = 0;
+            for (let i = 0; i < name.length; i++) {
+                hash = name.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            const index = Math.abs(hash) % AVATAR_BG_CLASSES.length;
+            return AVATAR_BG_CLASSES[index];
+        }
+
+        function getInitials(name) {
+            return name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
+        }
+
+        // Genereert standaard week data
+        function generateEmptyBlock() {
+            const blockData = {};
+            for (let i = 1; i <= 10; i++) {
+                const weekKey = `Wk ${i}`;
+                blockData[weekKey] = {
+                    owner: "Vincent",
+                    deliverables: {}
+                };
+                DELIVERABLES.forEach(del => {
+                    // Sla status op als object voor metadata of behoud compatibiliteit
+                    blockData[weekKey].deliverables[del] = {
+                        status: "open",
+                        completedBy: null,
+                        completedAt: null
+                    };
+                });
+            }
+            return blockData;
+        }
+
+        function generateEmptyProgram() {
+            return {
+                "Blok 1": generateEmptyBlock(),
+                "Blok 2": generateEmptyBlock(),
+                "Blok 3": generateEmptyBlock(),
+                "Blok 4": generateEmptyBlock()
+            };
+        }
+
+        // Converteert oude datastructuren (string statuses) geruisloos naar objecten met metadata
+        function upgradeSavedData(savedState) {
+            if (!savedState) return generateInitialState();
+            if (!savedState.programs) savedState.programs = {};
+            
+            // Zorg dat de people array bestaat
+            if (!savedState.people) {
+                savedState.people = [
+                    { id: "p1", name: "Vincent", programs: ["SW"] }
+                ];
+            }
+
+            // Loop door alle week planningen
+            Object.keys(savedState.programs).forEach(progKey => {
+                const program = savedState.programs[progKey];
+                Object.keys(program).forEach(blockKey => {
+                    const block = program[blockKey];
+                    Object.keys(block).forEach(weekKey => {
+                        const week = block[weekKey];
+                        if (!week.deliverables) week.deliverables = {};
+                        
+                        // Garandeer dat week eigenaar bestaat in teamlijst, zo niet voeg toe
+                        if (week.owner) {
+                            const ownerExists = savedState.people.some(p => p.name.toLowerCase() === week.owner.toLowerCase());
+                            if (!ownerExists && week.owner.trim() !== "") {
+                                savedState.people.push({
+                                    id: "p_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5),
+                                    name: week.owner,
+                                    programs: [progKey]
+                                });
+                            }
+                        }
+
+                        // Upgrade elke deliverable status van string naar object
+                        DELIVERABLES.forEach(del => {
+                            const rawDel = week.deliverables[del];
+                            if (!rawDel) {
+                                week.deliverables[del] = { status: "open", completedBy: null, completedAt: null };
+                            } else if (typeof rawDel === "string") {
+                                // Oude structuur herstellen
+                                week.deliverables[del] = {
+                                    status: rawDel,
+                                    completedBy: rawDel === "gerealiseerd" ? (week.owner || "Vincent") : null,
+                                    completedAt: rawDel === "gerealiseerd" ? new Date().toLocaleDateString() : null
+                                };
+                            } else if (typeof rawDel === "object" && !rawDel.status) {
+                                week.deliverables[del] = { status: "open", completedBy: null, completedAt: null };
+                            }
+                        });
+                    });
+                });
+            });
+            return savedState;
+        }
+
+        function generateInitialState() {
+            return {
+                programs: {
+                    "SW": generateEmptyProgram()
+                },
+                people: [
+                    { id: "p1", name: "Vincent", programs: ["SW"] }
+                ],
+                currentProgram: "SW",
+                currentBlock: "Blok 1",
+                currentFilter: "all"
+            };
+        }
+
+        // Laad initiële data
+        function initApp() {
+            const savedData = localStorage.getItem("study_planner_state_v3");
+            if (savedData) {
+                try {
+                    let parsedData = JSON.parse(savedData);
+                    appState = upgradeSavedData(parsedData);
+                } catch(e) {
+                    console.error("Fout bij laden opgeslagen data, herstellen naar standaard.", e);
+                    appState = generateInitialState();
+                }
+            } else {
+                appState = generateInitialState();
+            }
+
+            // Fallback om te zorgen dat geselecteerde opleiding bestaat
+            if (!appState.programs[appState.currentProgram]) {
+                appState.currentProgram = Object.keys(appState.programs)[0] || "SW";
+            }
+            if (!appState.currentBlock) {
+                appState.currentBlock = "Blok 1";
+            }
+            if (!appState.currentFilter) {
+                appState.currentFilter = "all";
+            }
+
+            saveToLocalStorage();
+            renderProgramSelector();
+            renderBlockTabs();
+            renderDashboard();
+            renderTeamInfo();
+        }
+
+        function loadDefaultData() {
+            appState = generateInitialState();
+            saveToLocalStorage();
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem("study_planner_state_v3", JSON.stringify(appState));
+            scheduleCloudSave();
+        }
+
+        // Renders
+        function renderProgramSelector() {
+            const select = document.getElementById("programSelect");
+            select.innerHTML = "";
+            Object.keys(appState.programs).forEach(prog => {
+                const opt = document.createElement("option");
+                opt.value = prog;
+                opt.textContent = prog;
+                opt.selected = (prog === appState.currentProgram);
+                select.appendChild(opt);
+            });
+        }
+
+        function renderBlockTabs() {
+            const container = document.getElementById("blockTabsContainer");
+            container.innerHTML = "";
+            const blocks = ["Blok 1", "Blok 2", "Blok 3", "Blok 4"];
+            
+            blocks.forEach(block => {
+                const activeClass = block === appState.currentBlock 
+                    ? "bg-white text-indigo-700 shadow-sm" 
+                    : "text-slate-500 hover:text-slate-800";
+                
+                const btn = document.createElement("button");
+                btn.className = `px-4 py-2 text-xs font-bold rounded-lg transition-all ${activeClass}`;
+                btn.textContent = block;
+                btn.onclick = () => selectBlock(block);
+                container.appendChild(btn);
+            });
+        }
+
+        // Toont de actieve teamleden van de geselecteerde opleiding
+        function renderTeamInfo() {
+            const activePeople = getPeopleLinkedToProgram(appState.currentProgram);
+            
+            // 1. Render kleine cirkel-avatars in de geselecteerde card
+            const avatarContainer = document.getElementById("activeProgramTeamAvatars");
+            avatarContainer.innerHTML = "";
+            
+            if (activePeople.length === 0) {
+                avatarContainer.innerHTML = `<span class="text-[10px] text-red-500 italic">Geen personen gekoppeld. Klik op 'Beheer'</span>`;
+            } else {
+                activePeople.forEach(person => {
+                    const style = getAvatarStyle(person.name);
+                    const init = getInitials(person.name);
+                    const avatar = document.createElement("div");
+                    avatar.className = `w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-bold shadow-sm cursor-help ${style}`;
+                    avatar.title = person.name;
+                    avatar.textContent = init;
+                    avatarContainer.appendChild(avatar);
+                });
+            }
+
+            // 2. Render de lijst in de Team & Projecttoewijzing Card
+            const teamListContainer = document.getElementById("currentTeamList");
+            teamListContainer.innerHTML = "";
+            
+            activePeople.forEach(person => {
+                const init = getInitials(person.name);
+                const style = getAvatarStyle(person.name);
+                
+                const item = document.createElement("div");
+                item.className = "flex items-center justify-between text-xs py-1 px-2 hover:bg-slate-50 rounded-lg";
+                item.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-bold ${style}">${init}</span>
+                        <span class="font-bold text-slate-700">${person.name}</span>
+                    </div>
+                    <span class="text-[9px] font-semibold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-100">Actief</span>
+                `;
+                teamListContainer.appendChild(item);
+            });
+
+            if (activePeople.length === 0) {
+                teamListContainer.innerHTML = `<p class="text-xs text-slate-400 italic text-center py-2">Koppel docenten om voortgang toe te wijzen.</p>`;
+            }
+
+            document.getElementById("totalTeamCount").textContent = appState.people.length;
+
+            // Vul tevens de Bulk Owner selectie dropdown
+            const bulkSelect = document.getElementById("bulkOwnerSelect");
+            bulkSelect.innerHTML = "";
+            
+            // Voeg optie toe om uit alle teamleden te kiezen
+            appState.people.forEach(person => {
+                const opt = document.createElement("option");
+                opt.value = person.name;
+                opt.textContent = person.name + (person.programs.includes(appState.currentProgram) ? " (Gekoppeld)" : "");
+                bulkSelect.appendChild(opt);
+            });
+
+            if (appState.people.length === 0) {
+                const opt = document.createElement("option");
+                opt.textContent = "Geen teamleden beschikbaar";
+                bulkSelect.appendChild(opt);
+            }
+        }
+
+        function renderDashboard() {
+            document.getElementById("currentSelectionTitle").textContent = `${appState.currentProgram} - ${appState.currentBlock}`;
+            
+            const programData = appState.programs[appState.currentProgram] || {};
+            const blockData = programData[appState.currentBlock] || {};
+            
+            // 1. Berekening van het huidige geselecteerde blok
+            let blockTotal = 0;
+            let blockDone = 0;
+
+            Object.values(blockData).forEach(week => {
+                Object.values(week.deliverables).forEach(del => {
+                    blockTotal++;
+                    if (del.status === "gerealiseerd") {
+                        blockDone++;
+                    }
+                });
+            });
+
+            const blockPercentage = blockTotal > 0 ? Math.round((blockDone / blockTotal) * 100) : 0;
+            
+            // Update blokstatistieken op UI
+            document.getElementById("blockProgressPercentage").textContent = `${blockPercentage}%`;
+            document.getElementById("blockProgressFraction").textContent = `${blockDone} van de ${blockTotal} deliverables gerealiseerd`;
+            document.getElementById("blockProgressBar").style.width = `${blockPercentage}%`;
+
+            // 2. TOTAALTELLING OVER ALLE 4 DE BLOKKEN HEEN
+            let grandTotal = 0;
+            let grandDone = 0;
+
+            Object.values(programData).forEach(block => {
+                Object.values(block).forEach(week => {
+                    Object.values(week.deliverables).forEach(del => {
+                        grandTotal++;
+                        if (del.status === "gerealiseerd") {
+                            grandDone++;
+                        }
+                    });
+                });
+            });
+
+            const grandPercentage = grandTotal > 0 ? Math.round((grandDone / grandTotal) * 100) : 0;
+            document.getElementById("grandTotalText").textContent = `${grandDone}/${grandTotal} (${grandPercentage}%)`;
+
+            renderWeeks();
+        }
+
+        function renderWeeks() {
+            const container = document.getElementById("weeksContainer");
+            container.innerHTML = "";
+            
+            const blockData = appState.programs[appState.currentProgram]?.[appState.currentBlock] || {};
+            
+            Object.keys(blockData).forEach(weekKey => {
+                const weekInfo = blockData[weekKey];
+                
+                // Bereken voortgang per week
+                let wkTotal = Object.keys(weekInfo.deliverables).length;
+                let wkDone = Object.values(weekInfo.deliverables).filter(d => d.status === "gerealiseerd").length;
+                let wkProgress = wkTotal > 0 ? Math.round((wkDone / wkTotal) * 100) : 0;
+
+                // Check of de week verborgen moet worden obv filter
+                if (appState.currentFilter === "todo" && wkProgress === 100) {
+                    return; // Sla deze week over als hij 100% is en filter op "todo" staat
+                }
+
+                const card = document.createElement("div");
+                card.className = "bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between";
+                
+                // Week Header
+                let headerHTML = `
+                    <div class="flex items-start justify-between border-b border-slate-100 pb-3 mb-4">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900">${weekKey}</h3>
+                            <div class="flex items-center gap-1.5 mt-0.5">
+                                <span class="text-xs text-slate-400 font-medium">Week-eigenaar:</span>
+                                <select onchange="updateWeekOwner('${weekKey}', this.value)" 
+                                    class="text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded px-1 py-0.5 focus:outline-none transition w-32">
+                                    ${appState.people.map(p => `<option value="${p.name}" ${weekInfo.owner === p.name ? 'selected' : ''}>${p.name}</option>`).join('')}
+                                    ${!appState.people.some(p => p.name === weekInfo.owner) ? `<option value="${weekInfo.owner}" selected>${weekInfo.owner}</option>` : ''}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-md" id="pct-${weekKey}">${wkProgress}% gereed</span>
+                            <div class="w-16 bg-slate-100 h-1.5 rounded-full mt-2 overflow-hidden ml-auto">
+                                <div class="bg-indigo-600 h-full rounded-full transition-all duration-300" style="width: ${wkProgress}%" id="bar-${weekKey}"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                // Deliverables Grid
+                let deliverablesHTML = `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 gap-2 mb-4">`;
+                
+                DELIVERABLES.forEach(del => {
+                    const delObj = weekInfo.deliverables[del] || { status: "open", completedBy: null, completedAt: null };
+                    const status = delObj.status;
+                    let btnStyle = "";
+                    let iconOrAvatar = "";
+                    let tooltipTitle = del;
+                    
+                    if (status === "open") {
+                        btnStyle = "bg-slate-50 text-slate-600 border border-slate-200 hover:bg-slate-100 hover:border-slate-300";
+                        iconOrAvatar = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>`;
+                    } else if (status === "bezig") {
+                        btnStyle = "bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 hover:border-blue-300";
+                        iconOrAvatar = `<span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse shrink-0"></span>`;
+                    } else if (status === "gerealiseerd") {
+                        btnStyle = "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 hover:border-emerald-300";
+                        
+                        // Toon de initialen van de persoon die het voltooid heeft
+                        const complName = delObj.completedBy || weekInfo.owner || "Vincent";
+                        const init = getInitials(complName);
+                        const avStyle = getAvatarStyle(complName);
+                        const complTime = delObj.completedAt ? ` op ${delObj.completedAt}` : "";
+                        
+                        tooltipTitle = `${del} - Voltooid door ${complName}${complTime}`;
+                        iconOrAvatar = `<span class="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-extrabold ${avStyle} shrink-0 shadow-sm" title="${complName}">${init}</span>`;
+                    }
+
+                    deliverablesHTML += `
+                        <button onclick="toggleDeliverableStatus('${weekKey}', '${del}')" 
+                                class="deliverable-btn flex items-center justify-between gap-1 p-2 rounded-xl text-[10px] font-bold tracking-tight text-left shadow-sm min-h-[42px] ${btnStyle}"
+                                title="${tooltipTitle}">
+                            <span class="hyphens-auto break-words leading-tight pr-1">${del}</span>
+                            ${iconOrAvatar}
+                        </button>
+                    `;
+                });
+                deliverablesHTML += `</div>`;
+
+                // Week Acties
+                let footerHTML = `
+                    <div class="flex justify-end gap-2 pt-2 border-t border-slate-50">
+                        <button onclick="triggerWeekCompletion('${weekKey}')" class="text-[10px] font-bold text-emerald-600 hover:bg-emerald-50 px-2 py-1 rounded transition">Week Voltooien</button>
+                        <button onclick="setWeekStatus('${weekKey}', 'open')" class="text-[10px] font-bold text-slate-500 hover:bg-slate-50 px-2 py-1 rounded transition">Reset Week</button>
+                    </div>
+                `;
+
+                card.innerHTML = headerHTML + deliverablesHTML + footerHTML;
+                container.appendChild(card);
+            });
+
+            if (container.children.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-12 text-center">
+                        <svg class="w-12 h-12 text-slate-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                        <p class="text-sm font-semibold text-slate-500">Alle openstaande weken in dit blok zijn afgerond! 🎉</p>
+                        <button onclick="setFilter('all')" class="mt-4 text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg hover:bg-indigo-100 transition">Toon alle afgeronde weken</button>
+                    </div>
+                `;
+            }
+        }
+
+        // Project helpers
+        function getPeopleLinkedToProgram(programId) {
+            return appState.people.filter(p => p.programs.includes(programId));
+        }
+
+        // Interacties & Acties
+        function selectProgram(prog) {
+            appState.currentProgram = prog;
+            saveToLocalStorage();
+            renderBlockTabs();
+            renderTeamInfo();
+            renderDashboard();
+        }
+
+        function selectBlock(block) {
+            appState.currentBlock = block;
+            saveToLocalStorage();
+            renderBlockTabs();
+            renderDashboard();
+        }
+
+        function setFilter(filter) {
+            appState.currentFilter = filter;
+            document.getElementById("filter-all").className = filter === 'all' 
+                ? "px-3 py-1 text-xs font-semibold rounded-lg bg-indigo-100 text-indigo-700" 
+                : "px-3 py-1 text-xs font-semibold rounded-lg bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition";
+            
+            document.getElementById("filter-todo").className = filter === 'todo' 
+                ? "px-3 py-1 text-xs font-semibold rounded-lg bg-indigo-100 text-indigo-700" 
+                : "px-3 py-1 text-xs font-semibold rounded-lg bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition";
+            
+            renderDashboard();
+        }
+
+        // Toggles status van specifieke deliverable (open -> bezig -> gerealiseerd (met prompt) -> open)
+        function toggleDeliverableStatus(weekKey, del) {
+            const blockData = appState.programs[appState.currentProgram][appState.currentBlock];
+            const delObj = blockData[weekKey].deliverables[del] || { status: "open", completedBy: null, completedAt: null };
+            
+            if (delObj.status === "open") {
+                // Ga naar 'bezig'
+                delObj.status = "bezig";
+                saveToLocalStorage();
+                renderDashboard();
+            } else if (delObj.status === "bezig") {
+                // Start afrondingsprocedure
+                handleTaskCompletion(weekKey, del);
+            } else if (delObj.status === "gerealiseerd") {
+                // Reset naar open
+                delObj.status = "open";
+                delObj.completedBy = null;
+                delObj.completedAt = null;
+                saveToLocalStorage();
+                renderDashboard();
+            }
+        }
+
+        // Regelt het afronden van een individuele deliverable en vraagt indien nodig wie het deed
+        function handleTaskCompletion(weekKey, del) {
+            const linkedPeople = getPeopleLinkedToProgram(appState.currentProgram);
+            
+            if (linkedPeople.length > 1) {
+                // Sla de actie tijdelijk op
+                pendingCompletion = { weekKey, del };
+                openCompletionModal(linkedPeople);
+            } else {
+                // 1 of geen personen gekoppeld: wijs direct automatisch toe
+                const completer = linkedPeople.length === 1 ? linkedPeople[0].name : "Systeem";
+                finalizeTaskCompletion(weekKey, del, completer);
+            }
+        }
+
+        function finalizeTaskCompletion(weekKey, del, personName) {
+            const blockData = appState.programs[appState.currentProgram][appState.currentBlock];
+            blockData[weekKey].deliverables[del] = {
+                status: "gerealiseerd",
+                completedBy: personName,
+                completedAt: new Date().toLocaleDateString("nl-NL") + " " + new Date().toLocaleTimeString("nl-NL", {hour: '2-digit', minute:'2-digit'})
+            };
+            saveToLocalStorage();
+            renderDashboard();
+            showToast(`"${del}" gemarkeerd als voltooid door ${personName}!`);
+        }
+
+        // Trigger bij het afronden van een hele week
+        function triggerWeekCompletion(weekKey) {
+            const linkedPeople = getPeopleLinkedToProgram(appState.currentProgram);
+            
+            if (linkedPeople.length > 1) {
+                pendingCompletion = { weekKey, isWeek: true };
+                openCompletionModal(linkedPeople);
+            } else {
+                const completer = linkedPeople.length === 1 ? linkedPeople[0].name : "Systeem";
+                setWeekStatusWithCompleter(weekKey, "gerealiseerd", completer);
+            }
+        }
+
+        function setWeekStatusWithCompleter(weekKey, status, completerName) {
+            const blockData = appState.programs[appState.currentProgram][appState.currentBlock];
+            DELIVERABLES.forEach(del => {
+                blockData[weekKey].deliverables[del] = {
+                    status: status,
+                    completedBy: status === "gerealiseerd" ? completerName : null,
+                    completedAt: status === "gerealiseerd" ? new Date().toLocaleDateString("nl-NL") + " " + new Date().toLocaleTimeString("nl-NL", {hour: '2-digit', minute:'2-digit'}) : null
+                };
+            });
+            saveToLocalStorage();
+            renderDashboard();
+            showToast(status === 'gerealiseerd' ? `${weekKey} voltooid door ${completerName}!` : `${weekKey} gereset!`);
+        }
+
+        // Generieke statuswijziging (bijv. resetten van een week)
+        function setWeekStatus(weekKey, status) {
+            const blockData = appState.programs[appState.currentProgram][appState.currentBlock];
+            DELIVERABLES.forEach(del => {
+                blockData[weekKey].deliverables[del] = {
+                    status: status,
+                    completedBy: null,
+                    completedAt: null
+                };
+            });
+            saveToLocalStorage();
+            renderDashboard();
+            showToast(`${weekKey} status gewijzigd naar '${status}'`);
+        }
+
+        // Zet alle deliverables in het hele blok op bepaalde status
+        function setAllBlockDeliverables(status) {
+            const linkedPeople = getPeopleLinkedToProgram(appState.currentProgram);
+            const completer = linkedPeople.length > 0 ? linkedPeople[0].name : "Vincent";
+            
+            const blockData = appState.programs[appState.currentProgram][appState.currentBlock];
+            Object.keys(blockData).forEach(weekKey => {
+                DELIVERABLES.forEach(del => {
+                    blockData[weekKey].deliverables[del] = {
+                        status: status,
+                        completedBy: status === "gerealiseerd" ? completer : null,
+                        completedAt: status === "gerealiseerd" ? new Date().toLocaleDateString() : null
+                    };
+                });
+            });
+            saveToLocalStorage();
+            renderDashboard();
+            showToast(`Alle items in dit blok gewijzigd naar '${status}'`);
+        }
+
+        // Wijzig de eigenaar van een specifieke week
+        function updateWeekOwner(weekKey, newOwner) {
+            appState.programs[appState.currentProgram][appState.currentBlock][weekKey].owner = newOwner;
+            saveToLocalStorage();
+            showToast(`Eigenaar van ${weekKey} gewijzigd naar ${newOwner}`);
+        }
+
+        // Bulk eigenaar toepassen voor het hele blok
+        function applyBulkOwner() {
+            const select = document.getElementById("bulkOwnerSelect");
+            const newOwner = select.value;
+            
+            if (!newOwner || newOwner.startsWith("Geen")) {
+                showToast("Voeg a.u.b. eerst een teamlid toe.", true);
+                return;
+            }
+
+            const blockData = appState.programs[appState.currentProgram][appState.currentBlock];
+            Object.keys(blockData).forEach(weekKey => {
+                blockData[weekKey].owner = newOwner;
+            });
+
+            saveToLocalStorage();
+            renderDashboard();
+            showToast(`Eigenaar voor alle 10 weken ingesteld op: ${newOwner}`);
+        }
+
+        // Modals Toggle Handlers
+        function openProgramModal() {
+            document.getElementById("programModal").classList.remove("hidden");
+        }
+
+        function closeProgramModal() {
+            document.getElementById("programModal").classList.add("hidden");
+            document.getElementById("newProgramId").value = "";
+            document.getElementById("newProgramName").value = "";
+        }
+
+        function openTeamModal() {
+            document.getElementById("teamModal").classList.remove("hidden");
+            renderGlobalTeamSettings();
+        }
+
+        function closeTeamModal() {
+            document.getElementById("teamModal").classList.add("hidden");
+            renderTeamInfo();
+            renderWeeks();
+        }
+
+        // Rendered het team instellingen panel binnen de modal
+        function renderGlobalTeamSettings() {
+            const list = document.getElementById("globalTeamSettingsList");
+            list.innerHTML = "";
+
+            if (appState.people.length === 0) {
+                list.innerHTML = `<p class="text-xs text-slate-400 italic text-center py-4">Er zijn nog geen personen in het team.</p>`;
+                return;
+            }
+
+            appState.people.forEach(person => {
+                const init = getInitials(person.name);
+                const style = getAvatarStyle(person.name);
+                
+                const card = document.createElement("div");
+                card.className = "flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-white rounded-xl border border-slate-100 shadow-sm";
+                
+                // Info & Verwijder knop
+                let infoHTML = `
+                    <div class="flex items-center justify-between sm:justify-start gap-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-extrabold ${style}">${init}</span>
+                            <span class="font-bold text-xs text-slate-800">${person.name}</span>
+                        </div>
+                        <button onclick="removePerson('${person.id}')" class="text-red-500 hover:text-red-700 text-xs font-semibold" title="Verwijder uit team">
+                            Verwijderen
+                        </button>
+                    </div>
+                `;
+
+                // Opleiding Checkboxes
+                let checkboxHTML = `<div class="flex items-center gap-3 bg-slate-50 p-1.5 rounded-lg border border-slate-100">`;
+                Object.keys(appState.programs).forEach(progId => {
+                    const checked = person.programs.includes(progId) ? "checked" : "";
+                    checkboxHTML += `
+                        <label class="flex items-center gap-1 cursor-pointer text-[10px] font-extrabold text-slate-600">
+                            <input type="checkbox" ${checked} onchange="togglePersonProgram('${person.id}', '${progId}')" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 h-3.5 w-3.5">
+                            ${progId}
+                        </label>
+                    `;
+                });
+                checkboxHTML += `</div>`;
+
+                card.innerHTML = infoHTML + checkboxHTML;
+                list.appendChild(card);
+            });
+        }
+
+        function addNewPerson() {
+            const input = document.getElementById("newPersonName");
+            const name = input.value.trim();
+            if (!name) {
+                showToast("Vul a.u.b. een geldige naam in", true);
+                return;
+            }
+
+            const newId = "p_" + Date.now();
+            appState.people.push({
+                id: newId,
+                name: name,
+                programs: [appState.currentProgram] // Koppel direct aan huidige opleiding
+            });
+
+            input.value = "";
+            saveToLocalStorage();
+            renderGlobalTeamSettings();
+            showToast(`${name} is toegevoegd aan het team!`);
+        }
+
+        function removePerson(personId) {
+            const person = appState.people.find(p => p.id === personId);
+            if (!person) return;
+
+            openConfirmModal(
+                "Persoon verwijderen?",
+                `Weet je zeker dat je <strong>${person.name}</strong> wilt verwijderen? Dit herstelt lopende toewijzingen naar een standaard eigenaar.`,
+                () => {
+                    appState.people = appState.people.filter(p => p.id !== personId);
+                    saveToLocalStorage();
+                    renderGlobalTeamSettings();
+                    showToast("Persoon succesvol verwijderd!");
+                    closeConfirmModal();
+                }
+            );
+        }
+
+        function togglePersonProgram(personId, programId) {
+            const person = appState.people.find(p => p.id === personId);
+            if (!person) return;
+
+            if (person.programs.includes(programId)) {
+                // Ontkoppel
+                person.programs = person.programs.filter(id => id !== programId);
+                showToast(`${person.name} ontkoppeld van ${programId}`);
+            } else {
+                // Koppel
+                person.programs.push(programId);
+                showToast(`${person.name} gekoppeld aan ${programId}`);
+            }
+            saveToLocalStorage();
+            renderGlobalTeamSettings();
+        }
+
+        // Completion Selector Modal Handlers (Wie heeft dit voltooid?)
+        function openCompletionModal(linkedPeople) {
+            const buttonsContainer = document.getElementById("completionSelectorButtons");
+            buttonsContainer.innerHTML = "";
+
+            linkedPeople.forEach(person => {
+                const style = getAvatarStyle(person.name);
+                const init = getInitials(person.name);
+                
+                const btn = document.createElement("button");
+                btn.className = "w-full flex items-center gap-3 p-3 bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 rounded-xl transition text-left font-bold text-xs text-slate-700";
+                btn.onclick = () => selectCompleter(person.name);
+                btn.innerHTML = `
+                    <span class="w-6 h-6 rounded-full flex items-center justify-center text-[9px] ${style}">${init}</span>
+                    <span>${person.name}</span>
+                `;
+                buttonsContainer.appendChild(btn);
+            });
+
+            // Voeg een optie toe voor "Niet in deze lijst"
+            const systemBtn = document.createElement("button");
+            systemBtn.className = "w-full flex items-center gap-3 p-3 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl transition text-left font-bold text-xs text-slate-500 italic";
+            systemBtn.onclick = () => selectCompleter("Onbekende Docent");
+            systemBtn.innerHTML = `
+                <span class="w-6 h-6 rounded-full flex items-center justify-center text-[9px] bg-slate-300 text-slate-600 font-extrabold">?</span>
+                <span>Iemand anders (Externe)</span>
+            `;
+            buttonsContainer.appendChild(systemBtn);
+
+            document.getElementById("completionModal").classList.remove("hidden");
+        }
+
+        function selectCompleter(name) {
+            if (!pendingCompletion) return;
+            const { weekKey, del, isWeek } = pendingCompletion;
+
+            if (isWeek) {
+                setWeekStatusWithCompleter(weekKey, "gerealiseerd", name);
+            } else {
+                finalizeTaskCompletion(weekKey, del, name);
+            }
+
+            cancelCompletion();
+        }
+
+        function cancelCompletion() {
+            document.getElementById("completionModal").classList.add("hidden");
+            pendingCompletion = null;
+        }
+
+        // Opleiding Toevoegen
+        function createNewProgram() {
+            const rawId = document.getElementById("newProgramId").value.trim();
+            const rawName = document.getElementById("newProgramName").value.trim();
+            
+            if (!rawId) {
+                showToast("Vul een afkorting in", true);
+                return;
+            }
+            
+            const pId = rawId.toUpperCase();
+            
+            if (appState.programs[pId]) {
+                showToast("Deze opleiding bestaat al!", true);
+                return;
+            }
+
+            appState.programs[pId] = generateEmptyProgram();
+            appState.currentProgram = pId;
+            appState.currentBlock = "Blok 1";
+
+            saveToLocalStorage();
+            closeProgramModal();
+            renderProgramSelector();
+            renderBlockTabs();
+            renderTeamInfo();
+            renderDashboard();
+            showToast(`Opleiding ${pId} succesvol toegevoegd!`);
+        }
+
+        function confirmDeleteProgram() {
+            const currentProg = appState.currentProgram;
+            if (Object.keys(appState.programs).length <= 1) {
+                showToast("Je kunt de laatste overgebleven opleiding niet verwijderen.", true);
+                return;
+            }
+
+            openConfirmModal(
+                "Opleiding verwijderen?",
+                `Weet je zeker dat je de gehele opleiding <strong>${currentProg}</strong> (inclusief alle 4 blokken en planning) wilt verwijderen?`,
+                () => {
+                    delete appState.programs[currentProg];
+                    
+                    // Ontkoppel deze opleiding ook van alle personen
+                    appState.people.forEach(p => {
+                        p.programs = p.programs.filter(id => id !== currentProg);
+                    });
+
+                    appState.currentProgram = Object.keys(appState.programs)[0];
+                    appState.currentBlock = "Blok 1";
+                    saveToLocalStorage();
+                    renderProgramSelector();
+                    renderBlockTabs();
+                    renderTeamInfo();
+                    renderDashboard();
+                    showToast(`Opleiding ${currentProg} is verwijderd.`);
+                    closeConfirmModal();
+                }
+            );
+        }
+
+        // Custom Confirm Modal
+        function openConfirmModal(title, body, yesCallback) {
+            document.getElementById("confirmTitle").innerHTML = title;
+            document.getElementById("confirmBody").innerHTML = body;
+            
+            const btn = document.getElementById("confirmYesBtn");
+            const newBtn = btn.cloneNode(true);
+            btn.parentNode.replaceChild(newBtn, btn);
+            
+            newBtn.addEventListener("click", yesCallback);
+            document.getElementById("confirmModal").classList.remove("hidden");
+        }
+
+        function closeConfirmModal() {
+            document.getElementById("confirmModal").classList.add("hidden");
+        }
+
+        function resetAllDataConfirmation() {
+            openConfirmModal(
+                "Alles resetten?",
+                "Weet je zeker dat je alle data wilt wissen? Dit zal alle opleidingen en personen verwijderen en herstellen naar de beginfase.",
+                () => {
+                    localStorage.removeItem("study_planner_state_v3");
+                    loadDefaultData();
+                    initApp();
+                    closeConfirmModal();
+                    showToast("Alle data is succesvol gereset!");
+                }
+            );
+        }
+
+        // Toast Notification
+        function showToast(message, isError = false) {
+            const toast = document.getElementById("toastNotification");
+            const toastMsg = document.getElementById("toastMessage");
+            
+            toastMsg.textContent = message;
+            
+            if (isError) {
+                toast.classList.remove("bg-slate-900");
+                toast.classList.add("bg-red-600");
+            } else {
+                toast.classList.remove("bg-red-600");
+                toast.classList.add("bg-slate-900");
+            }
+
+            toast.classList.remove("opacity-0", "translate-y-10", "pointer-events-none");
+            toast.classList.add("opacity-100", "translate-y-0");
+
+            setTimeout(() => {
+                toast.classList.remove("opacity-100", "translate-y-0");
+                toast.classList.add("opacity-0", "translate-y-10", "pointer-events-none");
+            }, 3000);
+        }
+
+        // Exporteren van Data
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `Contentplanning_${appState.currentProgram}_${new Date().toISOString().slice(0,10)}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            showToast("Planning geëxporteerd!");
+        }
+
+        // Importeren van Data
+        function triggerImport() {
+            document.getElementById("importFile").click();
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedState = JSON.parse(e.target.result);
+                    if (importedState && importedState.programs) {
+                        appState = upgradeSavedData(importedState);
+                        saveToLocalStorage();
+                        initApp();
+                        showToast("Planning succesvol geïmporteerd!");
+                    } else {
+                        showToast("Ongeldig bestandsformaat.", true);
+                    }
+                } catch (error) {
+                    showToast("Fout bij het lezen van bestand.", true);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // Start applicatie zodra de DOM geladen is (eerst login + database checken)
+        window.addEventListener("DOMContentLoaded", bootstrap);
+    </script>
+</body>
+</html>
