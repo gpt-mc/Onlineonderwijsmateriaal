@@ -424,17 +424,22 @@
     <script>
         // Deliverables lijst
         const DELIVERABLES = [
-            "Leerdoelen", 
-            "Briefing", 
-            "PPT", 
-            "Infographic", 
-            "Video", 
-            "Podcast", 
-            "Quiz", 
+            "Leerdoelen",
+            "Briefing",
+            "PPT",
+            "Infographic",
+            "Video",
+            "Podcast",
+            "Quiz",
             "Flashcards",
             "Tekstbestanden",
             "Vaardigheidsopdrachten",
-            "Verwerkingsopdrachten"
+            "Verwerkingsopdrachten",
+            "BPV",
+            "S.A.M.E.N. Leerlijn",
+            "SLB",
+            "LOB & B",
+            "Zelfstudie"
         ];
         
         // Globale applicatiestate
@@ -679,7 +684,8 @@
                     blockData[weekKey].deliverables[del] = {
                         status: "open",
                         completedBy: null,
-                        completedAt: null
+                        completedAt: null,
+                        owner: null
                     };
                 });
             }
@@ -731,16 +737,19 @@
                         DELIVERABLES.forEach(del => {
                             const rawDel = week.deliverables[del];
                             if (!rawDel) {
-                                week.deliverables[del] = { status: "open", completedBy: null, completedAt: null };
+                                week.deliverables[del] = { status: "open", completedBy: null, completedAt: null, owner: null };
                             } else if (typeof rawDel === "string") {
                                 // Oude structuur herstellen
                                 week.deliverables[del] = {
                                     status: rawDel,
                                     completedBy: rawDel === "gerealiseerd" ? (week.owner || "Vincent") : null,
-                                    completedAt: rawDel === "gerealiseerd" ? new Date().toLocaleDateString() : null
+                                    completedAt: rawDel === "gerealiseerd" ? new Date().toLocaleDateString() : null,
+                                    owner: null
                                 };
                             } else if (typeof rawDel === "object" && !rawDel.status) {
-                                week.deliverables[del] = { status: "open", completedBy: null, completedAt: null };
+                                week.deliverables[del] = { status: "open", completedBy: null, completedAt: null, owner: null };
+                            } else if (rawDel.owner === undefined) {
+                                rawDel.owner = null;
                             }
                         });
                     });
@@ -916,6 +925,7 @@
 
             Object.values(blockData).forEach(week => {
                 Object.values(week.deliverables).forEach(del => {
+                    if (del.status === "nvt") return;
                     blockTotal++;
                     if (del.status === "gerealiseerd") {
                         blockDone++;
@@ -937,6 +947,7 @@
             Object.values(programData).forEach(block => {
                 Object.values(block).forEach(week => {
                     Object.values(week.deliverables).forEach(del => {
+                        if (del.status === "nvt") return;
                         grandTotal++;
                         if (del.status === "gerealiseerd") {
                             grandDone++;
@@ -960,8 +971,8 @@
             Object.keys(blockData).forEach(weekKey => {
                 const weekInfo = blockData[weekKey];
                 
-                // Bereken voortgang per week
-                let wkTotal = Object.keys(weekInfo.deliverables).length;
+                // Bereken voortgang per week (n.v.t. telt niet mee)
+                let wkTotal = Object.values(weekInfo.deliverables).filter(d => d.status !== "nvt").length;
                 let wkDone = Object.values(weekInfo.deliverables).filter(d => d.status === "gerealiseerd").length;
                 let wkProgress = wkTotal > 0 ? Math.round((wkDone / wkTotal) * 100) : 0;
 
@@ -1000,12 +1011,13 @@
                 let deliverablesHTML = `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 gap-2 mb-4">`;
                 
                 DELIVERABLES.forEach(del => {
-                    const delObj = weekInfo.deliverables[del] || { status: "open", completedBy: null, completedAt: null };
+                    const delObj = weekInfo.deliverables[del] || { status: "open", completedBy: null, completedAt: null, owner: null };
                     const status = delObj.status;
                     let btnStyle = "";
                     let iconOrAvatar = "";
                     let tooltipTitle = del;
-                    
+                    let nameClasses = "hyphens-auto break-words leading-tight pr-1";
+
                     if (status === "open") {
                         btnStyle = "bg-slate-50 text-slate-600 border border-slate-200 hover:bg-slate-100 hover:border-slate-300";
                         iconOrAvatar = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>`;
@@ -1014,24 +1026,38 @@
                         iconOrAvatar = `<span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse shrink-0"></span>`;
                     } else if (status === "gerealiseerd") {
                         btnStyle = "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 hover:border-emerald-300";
-                        
+
                         // Toon de initialen van de persoon die het voltooid heeft
                         const complName = delObj.completedBy || weekInfo.owner || "Vincent";
                         const init = getInitials(complName);
                         const avStyle = getAvatarStyle(complName);
                         const complTime = delObj.completedAt ? ` op ${delObj.completedAt}` : "";
-                        
+
                         tooltipTitle = `${del} - Voltooid door ${complName}${complTime}`;
                         iconOrAvatar = `<span class="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-extrabold ${avStyle} shrink-0 shadow-sm" title="${complName}">${init}</span>`;
+                    } else if (status === "nvt") {
+                        btnStyle = "bg-slate-100 text-slate-400 border border-slate-200 hover:bg-slate-200";
+                        nameClasses += " line-through";
+                        tooltipTitle = `${del} - Niet van toepassing`;
+                        iconOrAvatar = `<span class="text-[8px] font-extrabold text-slate-400 shrink-0">N.V.T.</span>`;
                     }
 
+                    const effectiveOwner = delObj.owner || weekInfo.owner || "";
+                    const ownerOptions = appState.people.map(p => `<option value="${p.name}" ${effectiveOwner === p.name ? 'selected' : ''}>${p.name}</option>`).join('');
+                    const extraOwnerOption = (effectiveOwner && !appState.people.some(p => p.name === effectiveOwner)) ? `<option value="${effectiveOwner}" selected>${effectiveOwner}</option>` : '';
+
                     deliverablesHTML += `
-                        <button onclick="toggleDeliverableStatus('${weekKey}', '${del}')" 
-                                class="deliverable-btn flex items-center justify-between gap-1 p-2 rounded-xl text-[10px] font-bold tracking-tight text-left shadow-sm min-h-[42px] ${btnStyle}"
-                                title="${tooltipTitle}">
-                            <span class="hyphens-auto break-words leading-tight pr-1">${del}</span>
-                            ${iconOrAvatar}
-                        </button>
+                        <div class="flex flex-col gap-1 p-2 rounded-xl shadow-sm min-h-[64px] ${btnStyle}" title="${tooltipTitle}">
+                            <button onclick="toggleDeliverableStatus('${weekKey}', '${del}')"
+                                    class="deliverable-btn flex items-center justify-between gap-1 text-[10px] font-bold tracking-tight text-left w-full">
+                                <span class="${nameClasses}">${del}</span>
+                                ${iconOrAvatar}
+                            </button>
+                            <select onchange="updateDeliverableOwner('${weekKey}', '${del}', this.value)"
+                                    class="text-[9px] font-semibold bg-white/70 border border-slate-200 rounded px-1 py-0.5 focus:outline-none focus:border-indigo-500 w-full">
+                                ${ownerOptions}${extraOwnerOption}
+                            </select>
+                        </div>
                     `;
                 });
                 deliverablesHTML += `</div>`;
@@ -1093,11 +1119,11 @@
             renderDashboard();
         }
 
-        // Toggles status van specifieke deliverable (open -> bezig -> gerealiseerd (met prompt) -> open)
+        // Toggles status van specifieke deliverable (open -> bezig -> gerealiseerd (met prompt) -> n.v.t. -> open)
         function toggleDeliverableStatus(weekKey, del) {
             const blockData = appState.programs[appState.currentProgram][appState.currentBlock];
-            const delObj = blockData[weekKey].deliverables[del] || { status: "open", completedBy: null, completedAt: null };
-            
+            const delObj = blockData[weekKey].deliverables[del] || { status: "open", completedBy: null, completedAt: null, owner: null };
+
             if (delObj.status === "open") {
                 // Ga naar 'bezig'
                 delObj.status = "bezig";
@@ -1107,10 +1133,15 @@
                 // Start afrondingsprocedure
                 handleTaskCompletion(weekKey, del);
             } else if (delObj.status === "gerealiseerd") {
-                // Reset naar open
-                delObj.status = "open";
+                // Ga naar 'n.v.t.'
+                delObj.status = "nvt";
                 delObj.completedBy = null;
                 delObj.completedAt = null;
+                saveToLocalStorage();
+                renderDashboard();
+            } else if (delObj.status === "nvt") {
+                // Reset naar open
+                delObj.status = "open";
                 saveToLocalStorage();
                 renderDashboard();
             }
@@ -1133,14 +1164,24 @@
 
         function finalizeTaskCompletion(weekKey, del, personName) {
             const blockData = appState.programs[appState.currentProgram][appState.currentBlock];
+            const existingOwner = blockData[weekKey].deliverables[del]?.owner ?? null;
             blockData[weekKey].deliverables[del] = {
                 status: "gerealiseerd",
                 completedBy: personName,
-                completedAt: new Date().toLocaleDateString("nl-NL") + " " + new Date().toLocaleTimeString("nl-NL", {hour: '2-digit', minute:'2-digit'})
+                completedAt: new Date().toLocaleDateString("nl-NL") + " " + new Date().toLocaleTimeString("nl-NL", {hour: '2-digit', minute:'2-digit'}),
+                owner: existingOwner
             };
             saveToLocalStorage();
             renderDashboard();
             showToast(`"${del}" gemarkeerd als voltooid door ${personName}!`);
+        }
+
+        // Wijzig de eigenaar van een specifieke deliverable
+        function updateDeliverableOwner(weekKey, del, newOwner) {
+            const delObj = appState.programs[appState.currentProgram][appState.currentBlock][weekKey].deliverables[del];
+            delObj.owner = newOwner;
+            saveToLocalStorage();
+            showToast(`Eigenaar van "${del}" gewijzigd naar ${newOwner}`);
         }
 
         // Trigger bij het afronden van een hele week
@@ -1159,10 +1200,12 @@
         function setWeekStatusWithCompleter(weekKey, status, completerName) {
             const blockData = appState.programs[appState.currentProgram][appState.currentBlock];
             DELIVERABLES.forEach(del => {
+                const existingOwner = blockData[weekKey].deliverables[del]?.owner ?? null;
                 blockData[weekKey].deliverables[del] = {
                     status: status,
                     completedBy: status === "gerealiseerd" ? completerName : null,
-                    completedAt: status === "gerealiseerd" ? new Date().toLocaleDateString("nl-NL") + " " + new Date().toLocaleTimeString("nl-NL", {hour: '2-digit', minute:'2-digit'}) : null
+                    completedAt: status === "gerealiseerd" ? new Date().toLocaleDateString("nl-NL") + " " + new Date().toLocaleTimeString("nl-NL", {hour: '2-digit', minute:'2-digit'}) : null,
+                    owner: existingOwner
                 };
             });
             saveToLocalStorage();
@@ -1174,10 +1217,12 @@
         function setWeekStatus(weekKey, status) {
             const blockData = appState.programs[appState.currentProgram][appState.currentBlock];
             DELIVERABLES.forEach(del => {
+                const existingOwner = blockData[weekKey].deliverables[del]?.owner ?? null;
                 blockData[weekKey].deliverables[del] = {
                     status: status,
                     completedBy: null,
-                    completedAt: null
+                    completedAt: null,
+                    owner: existingOwner
                 };
             });
             saveToLocalStorage();
@@ -1189,14 +1234,16 @@
         function setAllBlockDeliverables(status) {
             const linkedPeople = getPeopleLinkedToProgram(appState.currentProgram);
             const completer = linkedPeople.length > 0 ? linkedPeople[0].name : "Vincent";
-            
+
             const blockData = appState.programs[appState.currentProgram][appState.currentBlock];
             Object.keys(blockData).forEach(weekKey => {
                 DELIVERABLES.forEach(del => {
+                    const existingOwner = blockData[weekKey].deliverables[del]?.owner ?? null;
                     blockData[weekKey].deliverables[del] = {
                         status: status,
                         completedBy: status === "gerealiseerd" ? completer : null,
-                        completedAt: status === "gerealiseerd" ? new Date().toLocaleDateString() : null
+                        completedAt: status === "gerealiseerd" ? new Date().toLocaleDateString() : null,
+                        owner: existingOwner
                     };
                 });
             });
