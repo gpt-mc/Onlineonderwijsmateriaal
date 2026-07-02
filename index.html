@@ -299,19 +299,42 @@
             </div>
             <div class="space-y-4">
                 <!-- Type keuze -->
-                <div>
-                    <label class="block text-xs font-semibold text-slate-500 mb-2">Type</label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <label class="program-type-option cursor-pointer rounded-xl border-2 border-indigo-500 bg-indigo-50 p-3 flex flex-col gap-1 transition" id="typeOptOpleiding" onclick="selectProgramType('opleiding')">
-                            <input type="radio" name="programType" value="opleiding" class="hidden" checked>
-                            <span class="text-xs font-bold text-slate-800">Opleiding</span>
-                            <span class="text-[10px] text-slate-500 leading-tight">4 blokken van 10 weken (40 weken totaal)</span>
-                        </label>
-                        <label class="program-type-option cursor-pointer rounded-xl border-2 border-slate-200 bg-white p-3 flex flex-col gap-1 transition" id="typeOptLesreeks" onclick="selectProgramType('lesreeks')">
-                            <input type="radio" name="programType" value="lesreeks" class="hidden">
-                            <span class="text-xs font-bold text-slate-800">Lesreeks</span>
-                            <span class="text-[10px] text-slate-500 leading-tight">1 blok van 10 weken</span>
-                        </label>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-2">Type</label>
+                        <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Opleiding</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="program-type-option cursor-pointer rounded-xl border-2 border-indigo-500 bg-indigo-50 p-3 flex flex-col gap-1 transition" data-type="opleiding4" onclick="selectProgramType('opleiding4')">
+                                <input type="radio" name="programType" value="opleiding4" class="hidden" checked>
+                                <span class="text-xs font-bold text-slate-800">Opleiding</span>
+                                <span class="text-[10px] text-slate-500 leading-tight">4 blokken van 10 weken (40 weken totaal)</span>
+                            </label>
+                            <label class="program-type-option cursor-pointer rounded-xl border-2 border-slate-200 bg-white p-3 flex flex-col gap-1 transition" data-type="opleiding3" onclick="selectProgramType('opleiding3')">
+                                <input type="radio" name="programType" value="opleiding3" class="hidden">
+                                <span class="text-xs font-bold text-slate-800">Opleiding</span>
+                                <span class="text-[10px] text-slate-500 leading-tight">3 blokken van 10 weken (30 weken totaal)</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Lesreeks</p>
+                        <div class="grid grid-cols-3 gap-2">
+                            <label class="program-type-option cursor-pointer rounded-xl border-2 border-slate-200 bg-white p-3 flex flex-col gap-1 transition" data-type="lesreeks1" onclick="selectProgramType('lesreeks1')">
+                                <input type="radio" name="programType" value="lesreeks1" class="hidden">
+                                <span class="text-xs font-bold text-slate-800">Lesreeks</span>
+                                <span class="text-[10px] text-slate-500 leading-tight">1 blok van 10 weken</span>
+                            </label>
+                            <label class="program-type-option cursor-pointer rounded-xl border-2 border-slate-200 bg-white p-3 flex flex-col gap-1 transition" data-type="lesreeks2" onclick="selectProgramType('lesreeks2')">
+                                <input type="radio" name="programType" value="lesreeks2" class="hidden">
+                                <span class="text-xs font-bold text-slate-800">Lesreeks</span>
+                                <span class="text-[10px] text-slate-500 leading-tight">2 blokken van 10 weken (20 weken totaal)</span>
+                            </label>
+                            <label class="program-type-option cursor-pointer rounded-xl border-2 border-slate-200 bg-white p-3 flex flex-col gap-1 transition" data-type="lesreeks3" onclick="selectProgramType('lesreeks3')">
+                                <input type="radio" name="programType" value="lesreeks3" class="hidden">
+                                <span class="text-xs font-bold text-slate-800">Lesreeks</span>
+                                <span class="text-[10px] text-slate-500 leading-tight">3 blokken van 10 weken (30 weken totaal)</span>
+                            </label>
+                        </div>
                     </div>
                 </div>
                 <div>
@@ -663,19 +686,12 @@
             return blockData;
         }
 
-        function generateEmptyProgram() {
-            return {
-                "Blok 1": generateEmptyBlock(),
-                "Blok 2": generateEmptyBlock(),
-                "Blok 3": generateEmptyBlock(),
-                "Blok 4": generateEmptyBlock()
-            };
-        }
-
-        function generateEmptyLesreeks() {
-            return {
-                "Blok 1": generateEmptyBlock()
-            };
+        function generateEmptyProgram(blockCount = 4) {
+            const program = {};
+            for (let i = 1; i <= blockCount; i++) {
+                program[`Blok ${i}`] = generateEmptyBlock();
+            }
+            return program;
         }
 
         // Converteert oude datastructuren (string statuses) geruisloos naar objecten met metadata
@@ -1219,24 +1235,18 @@
         // Modals Toggle Handlers
         function selectProgramType(type) {
             document.querySelector(`input[value="${type}"]`).checked = true;
-            const optOpleiding = document.getElementById("typeOptOpleiding");
-            const optLesreeks = document.getElementById("typeOptLesreeks");
-            if (type === "opleiding") {
-                optOpleiding.classList.replace("border-slate-200", "border-indigo-500");
-                optOpleiding.classList.replace("bg-white", "bg-indigo-50");
-                optLesreeks.classList.replace("border-indigo-500", "border-slate-200");
-                optLesreeks.classList.replace("bg-indigo-50", "bg-white");
-            } else {
-                optLesreeks.classList.replace("border-slate-200", "border-indigo-500");
-                optLesreeks.classList.replace("bg-white", "bg-indigo-50");
-                optOpleiding.classList.replace("border-indigo-500", "border-slate-200");
-                optOpleiding.classList.replace("bg-indigo-50", "bg-white");
-            }
+            document.querySelectorAll(".program-type-option").forEach(opt => {
+                const isSelected = opt.dataset.type === type;
+                opt.classList.toggle("border-indigo-500", isSelected);
+                opt.classList.toggle("bg-indigo-50", isSelected);
+                opt.classList.toggle("border-slate-200", !isSelected);
+                opt.classList.toggle("bg-white", !isSelected);
+            });
         }
 
         function openProgramModal() {
             document.getElementById("programModal").classList.remove("hidden");
-            selectProgramType("opleiding");
+            selectProgramType("opleiding4");
         }
 
         function closeProgramModal() {
@@ -1427,8 +1437,9 @@
                 return;
             }
 
-            const selectedType = document.querySelector('input[name="programType"]:checked')?.value || "opleiding";
-            appState.programs[pId] = selectedType === "lesreeks" ? generateEmptyLesreeks() : generateEmptyProgram();
+            const selectedType = document.querySelector('input[name="programType"]:checked')?.value || "opleiding4";
+            const blockCounts = { opleiding4: 4, opleiding3: 3, lesreeks1: 1, lesreeks2: 2, lesreeks3: 3 };
+            appState.programs[pId] = generateEmptyProgram(blockCounts[selectedType] || 4);
             appState.currentProgram = pId;
             appState.currentBlock = "Blok 1";
 
