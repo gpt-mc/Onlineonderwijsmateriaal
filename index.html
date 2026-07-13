@@ -441,6 +441,18 @@
             "LOB & B",
             "Zelfstudie"
         ];
+
+        function generateId(prefix) {
+            return prefix + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).substr(2, 6);
+        }
+
+        function escapeAttr(str) {
+            return String(str == null ? "" : str)
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
         
         // Globale applicatiestate
         let appState = {
@@ -677,7 +689,8 @@
                 const weekKey = `Wk ${i}`;
                 blockData[weekKey] = {
                     owner: "Vincent",
-                    deliverables: {}
+                    deliverables: {},
+                    extraDeliverables: []
                 };
                 DELIVERABLES.forEach(del => {
                     // Sla status op als object voor metadata of behoud compatibiliteit
@@ -720,7 +733,17 @@
                     Object.keys(block).forEach(weekKey => {
                         const week = block[weekKey];
                         if (!week.deliverables) week.deliverables = {};
-                        
+                        if (!Array.isArray(week.extraDeliverables)) week.extraDeliverables = [];
+                        week.extraDeliverables.forEach(extra => {
+                            if (!extra.id) extra.id = generateId("extra");
+                            if (!extra.status) extra.status = "open";
+                            if (extra.owner === undefined) extra.owner = null;
+                            if (extra.completedBy === undefined) extra.completedBy = null;
+                            if (extra.completedAt === undefined) extra.completedAt = null;
+                            if (!extra.title) extra.title = "Nieuw blokje";
+                            if (extra.afterKey === undefined) extra.afterKey = null;
+                        });
+
                         // Garandeer dat week eigenaar bestaat in teamlijst, zo niet voeg toe
                         if (week.owner) {
                             const ownerExists = savedState.people.some(p => p.name.toLowerCase() === week.owner.toLowerCase());
@@ -913,18 +936,23 @@
             }
         }
 
+        // Alle boxjes van een week: de vaste lijst plus de zelf toegevoegde blokjes
+        function allBoxItems(week) {
+            return Object.values(week.deliverables).concat(week.extraDeliverables);
+        }
+
         function renderDashboard() {
             document.getElementById("currentSelectionTitle").textContent = `${appState.currentProgram} - ${appState.currentBlock}`;
-            
+
             const programData = appState.programs[appState.currentProgram] || {};
             const blockData = programData[appState.currentBlock] || {};
-            
+
             // 1. Berekening van het huidige geselecteerde blok
             let blockTotal = 0;
             let blockDone = 0;
 
             Object.values(blockData).forEach(week => {
-                Object.values(week.deliverables).forEach(del => {
+                allBoxItems(week).forEach(del => {
                     if (del.status === "nvt") return;
                     blockTotal++;
                     if (del.status === "gerealiseerd") {
@@ -934,7 +962,7 @@
             });
 
             const blockPercentage = blockTotal > 0 ? Math.round((blockDone / blockTotal) * 100) : 0;
-            
+
             // Update blokstatistieken op UI
             document.getElementById("blockProgressPercentage").textContent = `${blockPercentage}%`;
             document.getElementById("blockProgressFraction").textContent = `${blockDone} van de ${blockTotal} deliverables gerealiseerd`;
@@ -946,7 +974,7 @@
 
             Object.values(programData).forEach(block => {
                 Object.values(block).forEach(week => {
-                    Object.values(week.deliverables).forEach(del => {
+                    allBoxItems(week).forEach(del => {
                         if (del.status === "nvt") return;
                         grandTotal++;
                         if (del.status === "gerealiseerd") {
@@ -962,6 +990,146 @@
             renderWeeks();
         }
 
+        // Rendert een vast blokje (uit DELIVERABLES) gevolgd door al zijn duplicaten/kinderen
+        function renderBoxChain(weekKey, weekInfo, key) {
+            let html = DELIVERABLES.includes(key)
+                ? fixedBoxHTML(weekKey, weekInfo, key)
+                : extraBoxHTML(weekKey, weekInfo, weekInfo.extraDeliverables.find(e => e.id === key));
+            weekInfo.extraDeliverables
+                .filter(e => e.afterKey === key)
+                .forEach(child => { html += renderBoxChain(weekKey, weekInfo, child.id); });
+            return html;
+        }
+
+        function fixedBoxHTML(weekKey, weekInfo, del) {
+            const delObj = weekInfo.deliverables[del] || { status: "open", completedBy: null, completedAt: null, owner: null };
+            const status = delObj.status;
+            let btnStyle = "";
+            let iconOrAvatar = "";
+            let tooltipTitle = del;
+            let nameClasses = "hyphens-auto break-words leading-tight pr-1";
+
+            if (status === "open") {
+                btnStyle = "bg-slate-50 text-slate-600 border border-slate-200 hover:bg-slate-100 hover:border-slate-300";
+                iconOrAvatar = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>`;
+            } else if (status === "bezig") {
+                btnStyle = "bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 hover:border-blue-300";
+                iconOrAvatar = `<span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse shrink-0"></span>`;
+            } else if (status === "gerealiseerd") {
+                btnStyle = "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 hover:border-emerald-300";
+
+                // Toon de initialen van de persoon die het voltooid heeft
+                const complName = delObj.completedBy || weekInfo.owner || "Vincent";
+                const init = getInitials(complName);
+                const avStyle = getAvatarStyle(complName);
+                const complTime = delObj.completedAt ? ` op ${delObj.completedAt}` : "";
+
+                tooltipTitle = `${del} - Voltooid door ${complName}${complTime}`;
+                iconOrAvatar = `<span class="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-extrabold ${avStyle} shrink-0 shadow-sm" title="${complName}">${init}</span>`;
+            } else if (status === "nvt") {
+                btnStyle = "bg-slate-100 text-slate-400 border border-slate-200";
+                nameClasses += " line-through";
+                tooltipTitle = `${del} - Niet van toepassing`;
+                iconOrAvatar = `<span class="text-[8px] font-extrabold text-slate-400 shrink-0">n.v.t.</span>`;
+            }
+
+            const isNvt = status === "nvt";
+            const effectiveOwner = delObj.owner || "";
+            const dashOption = `<option value="" ${!effectiveOwner ? 'selected' : ''}>-</option>`;
+            const ownerOptions = appState.people.map(p => `<option value="${p.name}" ${effectiveOwner === p.name ? 'selected' : ''}>${p.name}</option>`).join('');
+            const extraOwnerOption = (effectiveOwner && !appState.people.some(p => p.name === effectiveOwner)) ? `<option value="${effectiveOwner}" selected>${effectiveOwner}</option>` : '';
+
+            return `
+                <div class="flex flex-col gap-1 p-2 rounded-xl shadow-sm min-h-[64px] ${btnStyle}" title="${tooltipTitle}">
+                    <div class="flex items-center justify-between gap-1">
+                        <button onclick="toggleDeliverableStatus('${weekKey}', '${del}')" ${isNvt ? 'disabled' : ''}
+                                class="deliverable-btn flex items-center gap-1 text-[10px] font-bold tracking-tight text-left flex-1 min-w-0 ${isNvt ? 'cursor-not-allowed' : ''}">
+                            <span class="${nameClasses} truncate">${del}</span>
+                            ${iconOrAvatar}
+                        </button>
+                        <div class="shrink-0 flex items-center gap-1">
+                            <button onclick="duplicateDeliverable('${weekKey}', '${del}', false)" class="text-slate-300 hover:text-indigo-600 transition" title="Dupliceren als eigen blokje">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                            </button>
+                            <label class="flex items-center cursor-pointer" title="Niet van toepassing">
+                                <input type="checkbox" onchange="toggleDeliverableNvt('${weekKey}', '${del}', this.checked)" ${isNvt ? 'checked' : ''}
+                                       class="w-3 h-3 rounded border-slate-300 accent-slate-500 cursor-pointer">
+                            </label>
+                        </div>
+                    </div>
+                    <select onchange="updateDeliverableOwner('${weekKey}', '${del}', this.value)"
+                            class="text-[9px] font-semibold bg-white/70 border border-slate-200 rounded px-1 py-0.5 focus:outline-none focus:border-indigo-500 w-full">
+                        ${dashOption}${ownerOptions}${extraOwnerOption}
+                    </select>
+                </div>
+            `;
+        }
+
+        function extraBoxHTML(weekKey, weekInfo, extra) {
+            const status = extra.status;
+            let btnStyle = "";
+            let iconOrAvatar = "";
+            let tooltipTitle = extra.title;
+
+            if (status === "open") {
+                btnStyle = "bg-slate-50 text-slate-600 border border-slate-200 hover:bg-slate-100 hover:border-slate-300";
+                iconOrAvatar = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>`;
+            } else if (status === "bezig") {
+                btnStyle = "bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 hover:border-blue-300";
+                iconOrAvatar = `<span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse shrink-0"></span>`;
+            } else if (status === "gerealiseerd") {
+                btnStyle = "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 hover:border-emerald-300";
+                const complName = extra.completedBy || weekInfo.owner || "Vincent";
+                const init = getInitials(complName);
+                const avStyle = getAvatarStyle(complName);
+                const complTime = extra.completedAt ? ` op ${extra.completedAt}` : "";
+                tooltipTitle = `${extra.title} - Voltooid door ${complName}${complTime}`;
+                iconOrAvatar = `<span class="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-extrabold ${avStyle} shrink-0 shadow-sm" title="${complName}">${init}</span>`;
+            } else if (status === "nvt") {
+                btnStyle = "bg-slate-100 text-slate-400 border border-slate-200";
+                tooltipTitle = `${extra.title} - Niet van toepassing`;
+                iconOrAvatar = `<span class="text-[8px] font-extrabold text-slate-400 shrink-0">n.v.t.</span>`;
+            }
+
+            const isNvt = status === "nvt";
+            const effectiveOwner = extra.owner || "";
+            const dashOption = `<option value="" ${!effectiveOwner ? 'selected' : ''}>-</option>`;
+            const ownerOptions = appState.people.map(p => `<option value="${p.name}" ${effectiveOwner === p.name ? 'selected' : ''}>${p.name}</option>`).join('');
+            const extraOwnerOption = (effectiveOwner && !appState.people.some(p => p.name === effectiveOwner)) ? `<option value="${effectiveOwner}" selected>${effectiveOwner}</option>` : '';
+
+            return `
+                <div class="flex flex-col gap-1 p-2 rounded-xl shadow-sm min-h-[64px] border-2 border-dashed ${btnStyle}" title="${tooltipTitle}">
+                    <div class="flex items-center justify-between gap-1">
+                        <div class="flex items-center gap-1 flex-1 min-w-0">
+                            <button onclick="toggleExtraDeliverableStatus('${weekKey}', '${extra.id}')" ${isNvt ? 'disabled' : ''}
+                                    class="shrink-0 ${isNvt ? 'cursor-not-allowed' : ''}" title="Status wijzigen">
+                                ${iconOrAvatar}
+                            </button>
+                            <input type="text" value="${escapeAttr(extra.title)}"
+                                    onblur="updateExtraDeliverableTitle('${weekKey}', '${extra.id}', this.value)"
+                                    class="hyphens-auto text-[10px] font-bold tracking-tight bg-transparent border-b border-transparent hover:border-slate-300 focus:border-indigo-500 focus:outline-none w-full min-w-0">
+                        </div>
+                        <div class="shrink-0 flex items-center gap-1">
+                            <button onclick="duplicateDeliverable('${weekKey}', '${extra.id}', true)" class="text-slate-300 hover:text-indigo-600 transition" title="Dupliceren">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                            </button>
+                            <button onclick="removeExtraDeliverable('${weekKey}', '${extra.id}')" class="text-slate-300 hover:text-red-500 transition" title="Blokje verwijderen">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                            </button>
+                            <label class="flex items-center cursor-pointer" title="Niet van toepassing">
+                                <input type="checkbox" onchange="toggleExtraDeliverableNvt('${weekKey}', '${extra.id}', this.checked)" ${isNvt ? 'checked' : ''}
+                                       class="w-3 h-3 rounded border-slate-300 accent-slate-500 cursor-pointer">
+                            </label>
+                        </div>
+                    </div>
+                    <select onchange="updateExtraDeliverableOwner('${weekKey}', '${extra.id}', this.value)"
+                            class="text-[9px] font-semibold bg-white/70 border border-slate-200 rounded px-1 py-0.5 focus:outline-none focus:border-indigo-500 w-full">
+                        ${dashOption}${ownerOptions}${extraOwnerOption}
+                    </select>
+                </div>
+            `;
+        }
+
         function renderWeeks() {
             const container = document.getElementById("weeksContainer");
             container.innerHTML = "";
@@ -972,8 +1140,9 @@
                 const weekInfo = blockData[weekKey];
                 
                 // Bereken voortgang per week (n.v.t. telt niet mee)
-                let wkTotal = Object.values(weekInfo.deliverables).filter(d => d.status !== "nvt").length;
-                let wkDone = Object.values(weekInfo.deliverables).filter(d => d.status === "gerealiseerd").length;
+                const weekBoxItems = allBoxItems(weekInfo);
+                let wkTotal = weekBoxItems.filter(d => d.status !== "nvt").length;
+                let wkDone = weekBoxItems.filter(d => d.status === "gerealiseerd").length;
                 let wkProgress = wkTotal > 0 ? Math.round((wkDone / wkTotal) * 100) : 0;
 
                 // Check of de week verborgen moet worden obv filter
@@ -1007,66 +1176,25 @@
                     </div>
                 `;
 
-                // Deliverables Grid
+                // Deliverables Grid: elk vast blokje gevolgd door zijn eigen duplicaten/kinderen,
+                // zodat een duplicaat direct naast het origineel verschijnt (i.p.v. onderaan)
                 let deliverablesHTML = `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 gap-2 mb-4">`;
-                
+
                 DELIVERABLES.forEach(del => {
-                    const delObj = weekInfo.deliverables[del] || { status: "open", completedBy: null, completedAt: null, owner: null };
-                    const status = delObj.status;
-                    let btnStyle = "";
-                    let iconOrAvatar = "";
-                    let tooltipTitle = del;
-                    let nameClasses = "hyphens-auto break-words leading-tight pr-1";
-
-                    if (status === "open") {
-                        btnStyle = "bg-slate-50 text-slate-600 border border-slate-200 hover:bg-slate-100 hover:border-slate-300";
-                        iconOrAvatar = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>`;
-                    } else if (status === "bezig") {
-                        btnStyle = "bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 hover:border-blue-300";
-                        iconOrAvatar = `<span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse shrink-0"></span>`;
-                    } else if (status === "gerealiseerd") {
-                        btnStyle = "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 hover:border-emerald-300";
-
-                        // Toon de initialen van de persoon die het voltooid heeft
-                        const complName = delObj.completedBy || weekInfo.owner || "Vincent";
-                        const init = getInitials(complName);
-                        const avStyle = getAvatarStyle(complName);
-                        const complTime = delObj.completedAt ? ` op ${delObj.completedAt}` : "";
-
-                        tooltipTitle = `${del} - Voltooid door ${complName}${complTime}`;
-                        iconOrAvatar = `<span class="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-extrabold ${avStyle} shrink-0 shadow-sm" title="${complName}">${init}</span>`;
-                    } else if (status === "nvt") {
-                        btnStyle = "bg-slate-100 text-slate-400 border border-slate-200";
-                        nameClasses += " line-through";
-                        tooltipTitle = `${del} - Niet van toepassing`;
-                    }
-
-                    const isNvt = status === "nvt";
-                    const effectiveOwner = delObj.owner || weekInfo.owner || "";
-                    const ownerOptions = appState.people.map(p => `<option value="${p.name}" ${effectiveOwner === p.name ? 'selected' : ''}>${p.name}</option>`).join('');
-                    const extraOwnerOption = (effectiveOwner && !appState.people.some(p => p.name === effectiveOwner)) ? `<option value="${effectiveOwner}" selected>${effectiveOwner}</option>` : '';
-
-                    deliverablesHTML += `
-                        <div class="flex flex-col gap-1 p-2 rounded-xl shadow-sm min-h-[64px] ${btnStyle}" title="${tooltipTitle}">
-                            <div class="flex items-center justify-between gap-1">
-                                <button onclick="toggleDeliverableStatus('${weekKey}', '${del}')" ${isNvt ? 'disabled' : ''}
-                                        class="deliverable-btn flex items-center gap-1 text-[10px] font-bold tracking-tight text-left flex-1 min-w-0 ${isNvt ? 'cursor-not-allowed' : ''}">
-                                    <span class="${nameClasses} truncate">${del}</span>
-                                    ${iconOrAvatar}
-                                </button>
-                                <label class="shrink-0 flex items-center cursor-pointer" title="Niet van toepassing">
-                                    <input type="checkbox" onchange="toggleDeliverableNvt('${weekKey}', '${del}', this.checked)" ${isNvt ? 'checked' : ''}
-                                           class="w-3 h-3 rounded border-slate-300 accent-slate-500 cursor-pointer">
-                                </label>
-                            </div>
-                            <select onchange="updateDeliverableOwner('${weekKey}', '${del}', this.value)"
-                                    class="text-[9px] font-semibold bg-white/70 border border-slate-200 rounded px-1 py-0.5 focus:outline-none focus:border-indigo-500 w-full">
-                                ${ownerOptions}${extraOwnerOption}
-                            </select>
-                        </div>
-                    `;
+                    deliverablesHTML += renderBoxChain(weekKey, weekInfo, del);
+                });
+                // Volledig nieuwe blokjes (via "+ Blokje toevoegen", niet gekoppeld aan een origineel)
+                weekInfo.extraDeliverables.filter(e => !e.afterKey).forEach(extra => {
+                    deliverablesHTML += renderBoxChain(weekKey, weekInfo, extra.id);
                 });
                 deliverablesHTML += `</div>`;
+
+                // Rij om zelf een nieuw blokje toe te voegen
+                let addBoxHTML = `
+                    <div class="mb-4 -mt-2">
+                        <button onclick="addExtraDeliverable('${weekKey}', '')" class="text-[10px] font-bold text-indigo-600 hover:bg-indigo-50 px-2 py-1 rounded transition">+ Blokje toevoegen</button>
+                    </div>
+                `;
 
                 // Week Acties
                 let footerHTML = `
@@ -1076,7 +1204,7 @@
                     </div>
                 `;
 
-                card.innerHTML = headerHTML + deliverablesHTML + footerHTML;
+                card.innerHTML = headerHTML + deliverablesHTML + addBoxHTML + footerHTML;
                 container.appendChild(card);
             });
 
@@ -1196,9 +1324,9 @@
         // Wijzig de eigenaar van een specifieke deliverable
         function updateDeliverableOwner(weekKey, del, newOwner) {
             const delObj = appState.programs[appState.currentProgram][appState.currentBlock][weekKey].deliverables[del];
-            delObj.owner = newOwner;
+            delObj.owner = newOwner || null;
             saveToLocalStorage();
-            showToast(`Eigenaar van "${del}" gewijzigd naar ${newOwner}`);
+            showToast(newOwner ? `Eigenaar van "${del}" gewijzigd naar ${newOwner}` : `Eigenaar van "${del}" gewist`);
         }
 
         // Trigger bij het afronden van een hele week
@@ -1225,6 +1353,11 @@
                     owner: existingOwner
                 };
             });
+            blockData[weekKey].extraDeliverables.forEach(extra => {
+                extra.status = status;
+                extra.completedBy = status === "gerealiseerd" ? completerName : null;
+                extra.completedAt = status === "gerealiseerd" ? new Date().toLocaleDateString("nl-NL") + " " + new Date().toLocaleTimeString("nl-NL", {hour: '2-digit', minute:'2-digit'}) : null;
+            });
             saveToLocalStorage();
             renderDashboard();
             showToast(status === 'gerealiseerd' ? `${weekKey} voltooid door ${completerName}!` : `${weekKey} gereset!`);
@@ -1241,6 +1374,11 @@
                     completedAt: null,
                     owner: existingOwner
                 };
+            });
+            blockData[weekKey].extraDeliverables.forEach(extra => {
+                extra.status = status;
+                extra.completedBy = null;
+                extra.completedAt = null;
             });
             saveToLocalStorage();
             renderDashboard();
@@ -1263,6 +1401,11 @@
                         owner: existingOwner
                     };
                 });
+                blockData[weekKey].extraDeliverables.forEach(extra => {
+                    extra.status = status;
+                    extra.completedBy = status === "gerealiseerd" ? completer : null;
+                    extra.completedAt = status === "gerealiseerd" ? new Date().toLocaleDateString() : null;
+                });
             });
             saveToLocalStorage();
             renderDashboard();
@@ -1274,6 +1417,144 @@
             appState.programs[appState.currentProgram][appState.currentBlock][weekKey].owner = newOwner;
             saveToLocalStorage();
             showToast(`Eigenaar van ${weekKey} gewijzigd naar ${newOwner}`);
+        }
+
+        // ---- Zelf toe te voegen "blokjes" (extra deliverables, naast de vaste lijst) ----
+
+        function findExtraDeliverable(weekKey, id) {
+            const week = appState.programs[appState.currentProgram][appState.currentBlock][weekKey];
+            return week.extraDeliverables.find(e => e.id === id) || null;
+        }
+
+        // Voegt een nieuw, leeg blokje toe met een zelf te bepalen titel (direct te bewerken)
+        // "afterKey" bepaalt naast welk blokje dit nieuwe blokje getoond wordt (het blokje waarvan
+        // het een duplicaat is); null/ontbrekend betekent: helemaal los, achteraan de week.
+        function addExtraDeliverable(weekKey, title, afterKey) {
+            const week = appState.programs[appState.currentProgram][appState.currentBlock][weekKey];
+            week.extraDeliverables.push({
+                id: generateId("extra"),
+                title: (title || "").trim() || "Nieuw blokje",
+                status: "open",
+                completedBy: null,
+                completedAt: null,
+                owner: null,
+                afterKey: afterKey || null
+            });
+            saveToLocalStorage();
+            renderDashboard();
+        }
+
+        // Dupliceert een bestaand blokje (vast of zelf toegevoegd) als nieuw, leeg blokje met
+        // dezelfde titel, direct naast het origineel
+        function duplicateDeliverable(weekKey, key, isExtra) {
+            const title = isExtra ? (findExtraDeliverable(weekKey, key)?.title || "Blokje") : key;
+            addExtraDeliverable(weekKey, title, key);
+            showToast(`"${title}" gedupliceerd — pas de titel aan waar nodig`);
+        }
+
+        // Verwijdert een zelf toegevoegd blokje (met bevestiging als er al voortgang op staat)
+        function removeExtraDeliverable(weekKey, id) {
+            const week = appState.programs[appState.currentProgram][appState.currentBlock][weekKey];
+            const extra = findExtraDeliverable(weekKey, id);
+            if (!extra) return;
+
+            const doRemove = () => {
+                // Eventuele duplicaten van dít blokje "erven" zijn plek, zodat ze niet onzichtbaar
+                // achterin de week belanden nadat hun origineel is verwijderd
+                week.extraDeliverables.forEach(e => {
+                    if (e.afterKey === id) e.afterKey = extra.afterKey;
+                });
+                week.extraDeliverables = week.extraDeliverables.filter(e => e.id !== id);
+                saveToLocalStorage();
+                renderDashboard();
+                closeConfirmModal();
+            };
+
+            const hasProgress = extra.status !== "open" || extra.owner;
+            if (hasProgress) {
+                openConfirmModal(
+                    "Blokje verwijderen?",
+                    `Weet je zeker dat je <strong>${escapeAttr(extra.title)}</strong> wilt verwijderen? Status en eigenaar gaan verloren.`,
+                    doRemove
+                );
+            } else {
+                doRemove();
+            }
+        }
+
+        // Wijzig de titel van een zelf toegevoegd blokje
+        function updateExtraDeliverableTitle(weekKey, id, newTitle) {
+            const extra = findExtraDeliverable(weekKey, id);
+            if (!extra) return;
+            extra.title = newTitle.trim() || "Nieuw blokje";
+            saveToLocalStorage();
+            renderWeeks();
+        }
+
+        // Toggles status van een zelf toegevoegd blokje (open -> bezig -> gerealiseerd (met prompt) -> open)
+        function toggleExtraDeliverableStatus(weekKey, id) {
+            const extra = findExtraDeliverable(weekKey, id);
+            if (!extra || extra.status === "nvt") return;
+
+            if (extra.status === "open") {
+                extra.status = "bezig";
+                saveToLocalStorage();
+                renderDashboard();
+            } else if (extra.status === "bezig") {
+                handleExtraTaskCompletion(weekKey, id);
+            } else if (extra.status === "gerealiseerd") {
+                extra.status = "open";
+                extra.completedBy = null;
+                extra.completedAt = null;
+                saveToLocalStorage();
+                renderDashboard();
+            }
+        }
+
+        // Zet een zelf toegevoegd blokje op 'n.v.t.' (of terug naar open) via het aparte vinkje
+        function toggleExtraDeliverableNvt(weekKey, id, checked) {
+            const extra = findExtraDeliverable(weekKey, id);
+            if (!extra) return;
+            if (checked) {
+                extra.status = "nvt";
+                extra.completedBy = null;
+                extra.completedAt = null;
+            } else {
+                extra.status = "open";
+            }
+            saveToLocalStorage();
+            renderDashboard();
+        }
+
+        function handleExtraTaskCompletion(weekKey, id) {
+            const linkedPeople = getPeopleLinkedToProgram(appState.currentProgram);
+            if (linkedPeople.length > 1) {
+                pendingCompletion = { weekKey, del: id, isExtra: true };
+                openCompletionModal(linkedPeople);
+            } else {
+                const completer = linkedPeople.length === 1 ? linkedPeople[0].name : "Systeem";
+                finalizeExtraDeliverableCompletion(weekKey, id, completer);
+            }
+        }
+
+        function finalizeExtraDeliverableCompletion(weekKey, id, personName) {
+            const extra = findExtraDeliverable(weekKey, id);
+            if (!extra) return;
+            extra.status = "gerealiseerd";
+            extra.completedBy = personName;
+            extra.completedAt = new Date().toLocaleDateString("nl-NL") + " " + new Date().toLocaleTimeString("nl-NL", {hour: '2-digit', minute:'2-digit'});
+            saveToLocalStorage();
+            renderDashboard();
+            showToast(`"${extra.title}" gemarkeerd als voltooid door ${personName}!`);
+        }
+
+        // Wijzig de eigenaar van een zelf toegevoegd blokje
+        function updateExtraDeliverableOwner(weekKey, id, newOwner) {
+            const extra = findExtraDeliverable(weekKey, id);
+            if (!extra) return;
+            extra.owner = newOwner || null;
+            saveToLocalStorage();
+            showToast(newOwner ? `Eigenaar van "${extra.title}" gewijzigd naar ${newOwner}` : `Eigenaar van "${extra.title}" gewist`);
         }
 
         // Bulk eigenaar toepassen voor het hele blok
@@ -1468,10 +1749,12 @@
 
         function selectCompleter(name) {
             if (!pendingCompletion) return;
-            const { weekKey, del, isWeek } = pendingCompletion;
+            const { weekKey, del, isWeek, isExtra } = pendingCompletion;
 
             if (isWeek) {
                 setWeekStatusWithCompleter(weekKey, "gerealiseerd", name);
+            } else if (isExtra) {
+                finalizeExtraDeliverableCompletion(weekKey, del, name);
             } else {
                 finalizeTaskCompletion(weekKey, del, name);
             }
