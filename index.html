@@ -1094,7 +1094,7 @@
                 ? `<input type="text" value="${escapeAttr(title)}"
                         onblur="updateOnderdeelTitle('${weekKey}', '${key}', this.value)" onclick="event.stopPropagation()"
                         class="${nameClasses} text-[10px] font-bold tracking-tight bg-transparent border-b border-transparent hover:border-slate-300 focus:border-indigo-500 focus:outline-none w-full min-w-0">`
-                : `<span class="${nameClasses} truncate">${title}</span>`;
+                : `<span class="${nameClasses}">${title}</span>`;
 
             const isExpanded = expandedOnderdelen.has(weekKey + "||" + key);
             const lmCount = onderdeel.leermiddelen.length;
@@ -1105,7 +1105,7 @@
                    </button>`
                 : '';
 
-            const spanClass = isExpanded ? "col-span-2 sm:col-span-3 md:col-span-4 lg:col-span-3 xl:col-span-4" : "";
+            const spanClass = isExpanded ? "col-span-1 sm:col-span-2 lg:col-span-3" : "";
 
             const titleRow = isExtra
                 ? `<div class="flex items-center gap-1 flex-1 min-w-0">
@@ -1283,7 +1283,7 @@
 
                 // Onderdelen-grid: elk vast onderdeel (hoofdcategorie) gevolgd door zijn eigen
                 // duplicaten/kinderen, zodat een duplicaat direct naast het origineel verschijnt
-                let deliverablesHTML = `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 gap-2 mb-4">`;
+                let deliverablesHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mb-4">`;
 
                 ONDERDEEL_TYPES.forEach(type => {
                     deliverablesHTML += renderOnderdeelChain(weekKey, weekInfo, type);
