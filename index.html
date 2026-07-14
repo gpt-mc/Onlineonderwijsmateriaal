@@ -1391,8 +1391,14 @@
             renderDashboard();
         }
 
-        // Regelt het afronden van een onderdeel en vraagt indien nodig wie het deed
+        // Regelt het afronden van een onderdeel en vraagt indien nodig wie het deed.
+        // Staat er al een eigenaar op het onderdeel, dan is dat leidend — geen vraag nodig.
         function handleOnderdeelCompletion(weekKey, key) {
+            const onderdeel = findOnderdeel(weekKey, key);
+            if (onderdeel && onderdeel.owner) {
+                finalizeOnderdeelCompletion(weekKey, key, onderdeel.owner);
+                return;
+            }
             const linkedPeople = getPeopleLinkedToProgram(appState.currentProgram);
             if (linkedPeople.length > 1) {
                 pendingCompletion = { weekKey, onderdeelKey: key, kind: "onderdeel" };
@@ -1669,7 +1675,13 @@
         }
 
         // Regelt het afronden van een leermiddel en vraagt indien nodig wie het deed
+        // Staat er al een eigenaar op het leermiddel, dan is dat leidend — geen vraag nodig.
         function handleLeermiddelCompletion(weekKey, onderdeelKey, lmId) {
+            const lm = findLeermiddel(weekKey, onderdeelKey, lmId);
+            if (lm && lm.owner) {
+                finalizeLeermiddelCompletion(weekKey, onderdeelKey, lmId, lm.owner);
+                return;
+            }
             const linkedPeople = getPeopleLinkedToProgram(appState.currentProgram);
             if (linkedPeople.length > 1) {
                 pendingCompletion = { weekKey, onderdeelKey, leermiddelId: lmId, kind: "leermiddel" };
