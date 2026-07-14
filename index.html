@@ -792,7 +792,8 @@
             obj.leermiddelen.forEach(lm => {
                 if (!lm.id) lm.id = generateId("lm");
                 if (!lm.title) lm.title = "Nieuw leermiddel";
-                if (!lm.status) lm.status = "open";
+                // Leermiddelen kennen alleen nog "open" (niet aanwezig) of "gerealiseerd" (aanwezig)
+                if (lm.status !== "gerealiseerd") lm.status = "open";
                 if (lm.owner === undefined) lm.owner = null;
                 if (lm.opmerking === undefined) lm.opmerking = "";
                 if (lm.completedBy === undefined) lm.completedBy = null;
@@ -1164,32 +1165,21 @@
 
         // Rendert één leermiddel-regel (titel, status, eigenaar, opmerking) binnen een onderdeel
         function leermiddelRowHTML(weekKey, onderdeelKey, lm) {
-            const status = lm.status;
-            let btnStyle = "";
-            let iconOrAvatar = "";
-            let tooltipTitle = "";
+            const isDone = lm.status === "gerealiseerd";
+            let btnStyle = "bg-white border-slate-200";
+            let tooltipTitle = "Nog niet aanwezig";
+            let avatarBadge = "";
 
-            if (status === "open") {
-                btnStyle = "bg-white border-slate-200";
-                iconOrAvatar = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>`;
-            } else if (status === "bezig") {
-                btnStyle = "bg-blue-50 border-blue-200";
-                iconOrAvatar = `<span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse shrink-0"></span>`;
-            } else if (status === "gerealiseerd") {
+            if (isDone) {
                 btnStyle = "bg-emerald-50 border-emerald-200";
                 const complName = lm.completedBy || "Vincent";
                 const init = getInitials(complName);
                 const avStyle = getAvatarStyle(complName);
                 const complTime = lm.completedAt ? ` op ${lm.completedAt}` : "";
-                tooltipTitle = `Voltooid door ${complName}${complTime}`;
-                iconOrAvatar = `<span class="w-4 h-4 rounded-full flex items-center justify-center text-[7px] font-extrabold ${avStyle} shrink-0 shadow-sm" title="${complName}">${init}</span>`;
-            } else if (status === "nvt") {
-                btnStyle = "bg-slate-100 border-slate-200";
-                tooltipTitle = "Niet van toepassing";
-                iconOrAvatar = `<span class="text-[7px] font-extrabold text-slate-400 shrink-0">n.v.t.</span>`;
+                tooltipTitle = `Aanwezig — voltooid door ${complName}${complTime}`;
+                avatarBadge = `<span class="w-4 h-4 rounded-full flex items-center justify-center text-[7px] font-extrabold ${avStyle} shrink-0 shadow-sm" title="${complName}">${init}</span>`;
             }
 
-            const isNvt = status === "nvt";
             const effectiveOwner = lm.owner || "";
             const dashOption = `<option value="" ${!effectiveOwner ? 'selected' : ''}>-</option>`;
             const ownerOptions = appState.people.map(p => `<option value="${p.name}" ${effectiveOwner === p.name ? 'selected' : ''}>${p.name}</option>`).join('');
@@ -1197,10 +1187,11 @@
 
             return `
                 <div class="flex flex-wrap items-center gap-1.5 p-1.5 rounded-lg border ${btnStyle}" title="${tooltipTitle}">
-                    <button onclick="toggleLeermiddelStatus('${weekKey}', '${onderdeelKey}', '${lm.id}')" ${isNvt ? 'disabled' : ''}
-                            class="shrink-0 ${isNvt ? 'cursor-not-allowed' : ''}" title="Status wijzigen">
-                        ${iconOrAvatar}
-                    </button>
+                    <label class="flex items-center gap-1 cursor-pointer shrink-0" title="Aanwezig — vink aan zodra dit leermiddel klaar/beschikbaar is">
+                        <input type="checkbox" onchange="toggleLeermiddelAanwezig('${weekKey}', '${onderdeelKey}', '${lm.id}', this.checked)" ${isDone ? 'checked' : ''}
+                               class="w-3.5 h-3.5 rounded border-slate-300 accent-emerald-600 cursor-pointer">
+                        ${avatarBadge}
+                    </label>
                     <input type="text" value="${escapeAttr(lm.title)}"
                             onblur="updateLeermiddelTitle('${weekKey}', '${onderdeelKey}', '${lm.id}', this.value)"
                             class="text-[10px] font-bold text-slate-700 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-indigo-500 focus:outline-none px-0.5 py-0.5 w-24 shrink-0">
@@ -1214,10 +1205,6 @@
                     <button onclick="duplicateLeermiddel('${weekKey}', '${onderdeelKey}', '${lm.id}')" class="text-slate-300 hover:text-indigo-600 shrink-0" title="Dupliceren">
                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
                     </button>
-                    <label class="flex items-center cursor-pointer shrink-0" title="Niet van toepassing">
-                        <input type="checkbox" onchange="toggleLeermiddelNvt('${weekKey}', '${onderdeelKey}', '${lm.id}', this.checked)" ${isNvt ? 'checked' : ''}
-                               class="w-3 h-3 rounded border-slate-300 accent-slate-500 cursor-pointer">
-                    </label>
                     <button onclick="removeLeermiddel('${weekKey}', '${onderdeelKey}', '${lm.id}')" class="text-slate-300 hover:text-red-500 shrink-0" title="Verwijderen">
                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                     </button>
@@ -1664,39 +1651,21 @@
             renderWeeks();
         }
 
-        // Toggles status van een leermiddel (open -> bezig -> gerealiseerd (met prompt) -> open)
-        function toggleLeermiddelStatus(weekKey, onderdeelKey, lmId) {
-            const lm = findLeermiddel(weekKey, onderdeelKey, lmId);
-            if (!lm || lm.status === "nvt") return;
-
-            if (lm.status === "open") {
-                lm.status = "bezig";
-                saveToLocalStorage();
-                renderDashboard();
-            } else if (lm.status === "bezig") {
-                handleLeermiddelCompletion(weekKey, onderdeelKey, lmId);
-            } else if (lm.status === "gerealiseerd") {
-                lm.status = "open";
-                lm.completedBy = null;
-                lm.completedAt = null;
-                saveToLocalStorage();
-                renderDashboard();
-            }
-        }
-
-        // Zet een leermiddel op 'n.v.t.' (of terug naar open) via het aparte vinkje
-        function toggleLeermiddelNvt(weekKey, onderdeelKey, lmId, checked) {
+        // Vinkt een leermiddel aan/uit als 'Aanwezig' (klaar/beschikbaar). Aanvinken telt mee in
+        // de voortgang en vraagt (bij meerdere teamleden) wie het gereed heeft gemaakt.
+        function toggleLeermiddelAanwezig(weekKey, onderdeelKey, lmId, checked) {
             const lm = findLeermiddel(weekKey, onderdeelKey, lmId);
             if (!lm) return;
+
             if (checked) {
-                lm.status = "nvt";
-                lm.completedBy = null;
-                lm.completedAt = null;
+                handleLeermiddelCompletion(weekKey, onderdeelKey, lmId);
             } else {
                 lm.status = "open";
+                lm.completedBy = null;
+                lm.completedAt = null;
+                saveToLocalStorage();
+                renderDashboard();
             }
-            saveToLocalStorage();
-            renderDashboard();
         }
 
         // Regelt het afronden van een leermiddel en vraagt indien nodig wie het deed
@@ -1947,6 +1916,8 @@
         function cancelCompletion() {
             document.getElementById("completionModal").classList.add("hidden");
             pendingCompletion = null;
+            // Herstel eventuele checkbox die al visueel aangevinkt stond vóór het annuleren
+            renderWeeks();
         }
 
         // Opleiding Toevoegen
