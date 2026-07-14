@@ -420,6 +420,23 @@
         </div>
     </div>
 
+    <!-- 6. Onderdeel kopiëren naar andere week(en) -->
+    <div id="copyOnderdeelModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-6 mx-4">
+            <h3 class="text-base font-extrabold text-slate-900 mb-1">Onderdeel kopiëren</h3>
+            <p class="text-xs text-slate-500 mb-4">Kopieer <strong id="copyOnderdeelTitle" class="text-slate-700"></strong> (met al zijn leermiddelen) naar één of meer andere weken in dit blok. Voortgang, eigenaar en opmerkingen beginnen daar leeg.</p>
+
+            <div class="space-y-1 max-h-[220px] overflow-y-auto pr-1 border border-slate-100 rounded-xl p-2" id="copyOnderdeelWeekList">
+                <!-- Dynamische lijst met weken -->
+            </div>
+
+            <div class="pt-4 mt-3 border-t border-slate-100 flex justify-between gap-2">
+                <button onclick="closeCopyOnderdeelModal()" class="px-3 py-2 text-xs font-bold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-xl transition w-full">Annuleren</button>
+                <button onclick="confirmCopyOnderdeel()" class="btn-primary px-3 py-2 text-xs font-bold rounded-xl transition w-full">Kopiëren</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Javascript - Logica -->
     <script>
         // Vaste palette van onderdeel-types (de hoofdcategorieën van een week)
@@ -479,6 +496,9 @@
 
         // Tijdelijke opslag voor de geselecteerde taak tijdens voltooiings-toewijzing
         let pendingCompletion = null;
+
+        // Tijdelijke opslag van het onderdeel dat naar andere weken gekopieerd wordt
+        let pendingCopyOnderdeel = null;
 
         // ============================================================
         //  Cloud-sync via Supabase (database + Google-login)
@@ -1112,6 +1132,9 @@
                             <button onclick="duplicateOnderdeel('${weekKey}', '${key}')" class="text-slate-300 hover:text-indigo-600 transition" title="Dupliceren als eigen blokje">
                                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
                             </button>
+                            <button onclick="openCopyOnderdeelModal('${weekKey}', '${key}')" class="text-slate-300 hover:text-indigo-600 transition" title="Kopieer naar andere week(en), inclusief leermiddelen">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
+                            </button>
                             ${removeBtn}
                             <label class="flex items-center cursor-pointer" title="Niet van toepassing">
                                 <input type="checkbox" onchange="toggleOnderdeelNvt('${weekKey}', '${key}', this.checked)" ${isNvt ? 'checked' : ''}
@@ -1470,6 +1493,78 @@
             const title = onderdeelTitle(weekKey, key);
             addExtraOnderdeel(weekKey, title, key);
             showToast(`"${title}" gedupliceerd — pas de titel aan waar nodig`);
+        }
+
+        // Opent de "kopieer naar andere week(en)"-keuzelijst voor een onderdeel
+        function openCopyOnderdeelModal(weekKey, key) {
+            const onderdeel = findOnderdeel(weekKey, key);
+            if (!onderdeel) return;
+
+            pendingCopyOnderdeel = { weekKey, key };
+            document.getElementById("copyOnderdeelTitle").textContent = onderdeelTitle(weekKey, key);
+
+            const blockData = appState.programs[appState.currentProgram][appState.currentBlock];
+            const list = document.getElementById("copyOnderdeelWeekList");
+            list.innerHTML = Object.keys(blockData)
+                .filter(wk => wk !== weekKey)
+                .map(wk => `
+                    <label class="flex items-center gap-2 p-2 rounded-lg hover:bg-slate-50 cursor-pointer">
+                        <input type="checkbox" value="${wk}" class="copy-onderdeel-week-checkbox rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        <span class="text-xs font-semibold text-slate-700">${wk}</span>
+                    </label>
+                `).join('');
+
+            document.getElementById("copyOnderdeelModal").classList.remove("hidden");
+        }
+
+        function closeCopyOnderdeelModal() {
+            document.getElementById("copyOnderdeelModal").classList.add("hidden");
+            pendingCopyOnderdeel = null;
+        }
+
+        // Kopieert een onderdeel (met al zijn leermiddelen, maar zonder voortgang/eigenaar/opmerking)
+        // naar de gekozen weken. Voor vaste onderdelen worden de leermiddelen toegevoegd aan het
+        // gelijknamige onderdeel in de doelweek; voor zelf toegevoegde onderdelen komt er een nieuw
+        // blokje met dezelfde titel bij.
+        function confirmCopyOnderdeel() {
+            if (!pendingCopyOnderdeel) return;
+            const { weekKey, key } = pendingCopyOnderdeel;
+            const source = findOnderdeel(weekKey, key);
+            if (!source) return;
+
+            const targetWeeks = [...document.querySelectorAll(".copy-onderdeel-week-checkbox:checked")].map(c => c.value);
+            if (targetWeeks.length === 0) {
+                showToast("Kies minstens één week om naar te kopiëren", true);
+                return;
+            }
+
+            const title = onderdeelTitle(weekKey, key);
+            const isFixedType = ONDERDEEL_TYPES.includes(key);
+            const blockData = appState.programs[appState.currentProgram][appState.currentBlock];
+
+            targetWeeks.forEach(targetWeekKey => {
+                const targetWeek = blockData[targetWeekKey];
+                let targetOnderdeel;
+                if (isFixedType) {
+                    targetOnderdeel = targetWeek.onderdelen[key];
+                } else {
+                    targetOnderdeel = { id: generateId("od"), title: title, afterKey: null, ...emptyOnderdeelData() };
+                    targetWeek.extraOnderdelen.push(targetOnderdeel);
+                }
+                source.leermiddelen.forEach(lm => {
+                    targetOnderdeel.leermiddelen.push({
+                        id: generateId("lm"),
+                        title: lm.title,
+                        status: "open", owner: null, opmerking: "", completedBy: null, completedAt: null,
+                        afterKey: null
+                    });
+                });
+            });
+
+            saveToLocalStorage();
+            renderDashboard();
+            showToast(`"${title}" gekopieerd naar ${targetWeeks.length} week${targetWeeks.length === 1 ? '' : 'en'}`);
+            closeCopyOnderdeelModal();
         }
 
         // Verwijdert een zelf toegevoegd onderdeel (met bevestiging als er al voortgang op staat)
