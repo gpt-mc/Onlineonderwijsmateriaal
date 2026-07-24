@@ -34,7 +34,13 @@ eigen browser (zonder login). Pas na onderstaande stappen wordt het gedeeld.
 1. Open in Supabase links **SQL Editor → New query**.
 2. Open het bestand `supabase-schema.sql` uit deze map, kopieer de **hele inhoud**,
    plak die in de query en klik op **Run**.
-3. Je krijgt "Success" — de tabel en de beveiliging staan nu klaar.
+3. Je krijgt "Success" — de tabellen en de beveiliging staan nu klaar.
+
+> **Al eerder ingesteld?** Het bestand is veilig om **opnieuw** te plakken en te
+> runnen — bestaande tabellen blijven gewoon staan. Dit is nodig als er een nieuwe
+> tabel is toegevoegd (zoals `library_items` voor de Bibliotheek met flashcards en
+> quizzen): plak dan gewoon de nieuwste versie van `supabase-schema.sql` opnieuw in
+> de SQL Editor en klik op **Run**.
 
 ## Stap 3 — Sleutels in `config.js` zetten
 
@@ -92,3 +98,25 @@ De hele planning wordt als één gedeeld document in de database bewaard. Elke
 wijziging wordt automatisch opgeslagen (rechtsboven zie je "Opslaan…" →
 "Opgeslagen in database"). Wijzigingen van collega's worden opgehaald zodra je
 het tabblad weer opent, en automatisch elke 20 seconden.
+
+## Bibliotheek: flashcards & quizzen
+
+Elke week heeft twee vakjes: **Flashcards** en **Quiz**. Klik op "+ Toevoegen" om
+een AI-gegenereerde, kant-en-klare HTML-pagina te koppelen: laat je AI-tool een
+complete, interactieve HTML-pagina maken (flashcards, quiz, of straks iets anders)
+en upload het bestand, of plak de HTML rechtstreeks in het tekstvak. Bij uploaden
+wordt meteen opgeslagen; bij plakken/bewerken klik je op "Opslaan". Na opslaan
+krijgt het vakje een eigen, **publieke link** (bijv. `.../flashcards?id=...` of
+`.../quiz?id=...`) die precies die pagina toont, zonder inloggen — via "Kopieer
+link". Alle ooit aangemaakte items zijn terug te vinden via de knop **Bibliotheek**
+in de header, over alle opleidingen heen.
+
+> **Let op:** dit werkt alleen met Supabase ingesteld (stap 1 t/m 3 hierboven).
+> Zonder database kan de app geen publieke, deelbare link genereren, omdat er dan
+> geen plek is waar de browser van een leerling de inhoud vandaan kan halen.
+
+> **Scores/PDF-download:** omdat de pagina zelf volledig door AI gegenereerd wordt,
+> bepaalt die pagina ook zelf of en hoe een score of PDF-download werkt. Vraag je
+> AI-tool dus om zoiets in de gegenereerde HTML in te bouwen (bijv. met de
+> `jsPDF`-library via een CDN-link) als je dat nodig hebt — de planner zelf voegt
+> daar niets automatisch aan toe.

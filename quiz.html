@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz | OOK Classroom</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="config.js"></script>
+    <style>
+        body { font-family: sans-serif; margin: 0; background: #f8fafc; color: #64748b; }
+        .status-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; text-align: center; padding: 2rem; }
+        .status-screen p { margin: 0; font-size: 0.95rem; }
+    </style>
+</head>
+<body>
+    <div id="statusScreen" class="status-screen">
+        <div><p id="statusMessage">Laden…</p></div>
+    </div>
+    <script>
+        function showStatus(message) {
+            document.getElementById("statusMessage").textContent = message;
+        }
+
+        async function init() {
+            const params = new URLSearchParams(window.location.search);
+            const id = params.get("id");
+            if (!id) { showStatus("Geen geldige link — er ontbreekt een id."); return; }
+
+            const cfg = window.OOK_CONFIG || {};
+            if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY || String(cfg.SUPABASE_URL).includes("VUL_HIER")) {
+                showStatus("Deze omgeving is niet correct ingesteld (geen database gekoppeld).");
+                return;
+            }
+
+            try {
+                const client = supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+                const { data, error } = await client
+                    .from("library_items")
+                    .select("title,type,data")
+                    .eq("id", id)
+                    .maybeSingle();
+
+                if (error) throw error;
+                if (!data || data.type !== "quiz") {
+                    showStatus("Deze quiz kon niet gevonden worden.");
+                    return;
+                }
+
+                const html = (data.data && typeof data.data.html === "string") ? data.data.html : "";
+                if (!html.trim()) {
+                    showStatus("Deze quiz bevat nog geen inhoud.");
+                    return;
+                }
+
+                document.open();
+                document.write(html);
+                document.close();
+            } catch (e) {
+                console.error(e);
+                showStatus("Er ging iets mis bij het laden.");
+            }
+        }
+
+        window.addEventListener("DOMContentLoaded", init);
+    </script>
+</body>
+</html>

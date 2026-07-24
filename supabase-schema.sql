@@ -35,3 +35,48 @@ create policy "maascollege kan wijzigen"
   on public.planner_state for update
   using      ( (auth.jwt() ->> 'email') ilike '%@maascollege.nl' )
   with check ( (auth.jwt() ->> 'email') ilike '%@maascollege.nl' );
+
+-- ============================================================
+--  Bibliotheek: flashcards & quizzen (elk item is een eigen rij)
+-- ------------------------------------------------------------
+--  Deze tabel maakt de losse, deelbare links mogelijk: leerlingen
+--  klikken een link naar precies één flashcards- of quizset, zonder
+--  in te loggen. Daarom mag IEDEREEN deze tabel lezen (select), maar
+--  alleen @maascollege.nl mag items aanmaken/wijzigen/verwijderen.
+-- ============================================================
+create table if not exists public.library_items (
+  id          text primary key,
+  type        text not null check (type in ('flashcards','quiz')),
+  title       text not null default '',
+  data        jsonb not null default '{}'::jsonb,
+  program     text,
+  block       text,
+  week        text,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+alter table public.library_items enable row level security;
+
+drop policy if exists "iedereen kan lezen"        on public.library_items;
+drop policy if exists "maascollege kan schrijven"  on public.library_items;
+drop policy if exists "maascollege kan wijzigen"   on public.library_items;
+drop policy if exists "maascollege kan verwijderen" on public.library_items;
+
+-- Ook niet-ingelogde bezoekers (leerlingen die op een link klikken) mogen lezen.
+create policy "iedereen kan lezen"
+  on public.library_items for select
+  using ( true );
+
+create policy "maascollege kan schrijven"
+  on public.library_items for insert
+  with check ( (auth.jwt() ->> 'email') ilike '%@maascollege.nl' );
+
+create policy "maascollege kan wijzigen"
+  on public.library_items for update
+  using      ( (auth.jwt() ->> 'email') ilike '%@maascollege.nl' )
+  with check ( (auth.jwt() ->> 'email') ilike '%@maascollege.nl' );
+
+create policy "maascollege kan verwijderen"
+  on public.library_items for delete
+  using ( (auth.jwt() ->> 'email') ilike '%@maascollege.nl' );

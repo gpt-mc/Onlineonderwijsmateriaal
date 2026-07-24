@@ -12,7 +12,7 @@
 //  lokaal (alleen in jouw eigen browser, zonder login).
 // ============================================================
 window.OOK_CONFIG = {
-  SUPABASE_URL: "https://zhpsyublryjggmwbmjdx.supabase.co",
-  SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpocHN5dWJscnlqZ2dtd2JtamR4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MzA5MzYsImV4cCI6MjA5NzQwNjkzNn0.qNyUWYJ1Na3pPVVCRJ9_MkGXPnj5NM1j7HxVSVeNsmA",
+  SUPABASE_URL: "VUL_HIER_JE_SUPABASE_PROJECT_URL_IN",
+  SUPABASE_ANON_KEY: "VUL_HIER_JE_SUPABASE_ANON_KEY_IN",
   ALLOWED_DOMAIN: "@maascollege.nl"
 };

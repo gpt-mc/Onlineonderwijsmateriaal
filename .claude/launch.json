@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "planner",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["serve", "-l", "5050", "."],
+      "cwd": ".",
+      "port": 5050
+    }
+  ]
+}

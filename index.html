@@ -130,6 +130,10 @@
                 <button id="logoutBtn" onclick="signOut()" class="hidden items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
                     Uitloggen
                 </button>
+                <button onclick="openBibliotheekModal()" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                    Bibliotheek
+                </button>
                 <button onclick="exportData()" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                     Exporteren
@@ -201,10 +205,6 @@
                         </div>
                     </div>
                 </div>
-                <div class="mt-4 flex gap-2">
-                    <button onclick="setAllBlockOnderdelen('gerealiseerd')" class="text-xs px-2.5 py-1.5 bg-green-50 text-green-700 font-semibold rounded-md hover:bg-green-100 transition">Alles Gerealiseerd</button>
-                    <button onclick="setAllBlockOnderdelen('open')" class="text-xs px-2.5 py-1.5 bg-slate-50 text-slate-600 font-semibold rounded-md hover:bg-slate-100 transition">Alles Resetten</button>
-                </div>
             </div>
 
             <!-- Voortgangsbalk & Statistieken -->
@@ -261,15 +261,14 @@
         <!-- Filters / Legenda -->
         <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
             <div class="flex items-center gap-4 text-xs font-semibold">
-                <span class="text-slate-400 uppercase tracking-wider">Legenda / Status:</span>
-                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-slate-200 border border-slate-300 block"></span> Openstaand</span>
-                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-blue-100 border border-blue-300 block"></span> Mee bezig</span>
-                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-emerald-100 border border-emerald-300 block"></span> Gerealiseerd (met initialen)</span>
+                <span class="text-slate-400 uppercase tracking-wider">Legenda:</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-slate-200 border border-slate-300 block"></span> Nog niet gekoppeld</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-emerald-100 border border-emerald-300 block"></span> Gekoppeld</span>
             </div>
-            
+
             <div class="flex gap-2">
                 <button id="filter-all" onclick="setFilter('all')" class="px-3 py-1 text-xs font-semibold rounded-lg bg-indigo-100 text-indigo-700">Alles tonen</button>
-                <button id="filter-todo" onclick="setFilter('todo')" class="px-3 py-1 text-xs font-semibold rounded-lg bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition">Alleen openstaand & bezig</button>
+                <button id="filter-todo" onclick="setFilter('todo')" class="px-3 py-1 text-xs font-semibold rounded-lg bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition">Alleen nog niet compleet</button>
             </div>
         </div>
 
@@ -386,22 +385,6 @@
         </div>
     </div>
 
-    <!-- 3. Wie heeft dit voltooid? Pop-up Modal -->
-    <div id="completionModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 hidden">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-6 mx-4">
-            <h3 class="text-base font-extrabold text-slate-900 mb-1">Taak Afronden</h3>
-            <p class="text-xs text-slate-500 mb-4">Wie heeft deze deliverable op status <strong class="text-emerald-600">Voltooid</strong> gezet?</p>
-            
-            <div class="space-y-2 max-h-[200px] overflow-y-auto pr-1" id="completionSelectorButtons">
-                <!-- Dynamische knoppen per gekoppelde persoon -->
-            </div>
-            
-            <div class="pt-4 mt-3 border-t border-slate-100 flex justify-between gap-2">
-                <button onclick="cancelCompletion()" class="px-3 py-2 text-xs font-bold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-xl transition w-full">Annuleren</button>
-            </div>
-        </div>
-    </div>
-
     <!-- 4. Custom Melding (Toast) -->
     <div id="toastNotification" class="fixed bottom-5 right-5 transform translate-y-10 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 z-50">
         <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
@@ -420,58 +403,88 @@
         </div>
     </div>
 
-    <!-- 6. Onderdeel kopiëren naar andere week(en) -->
-    <div id="copyOnderdeelModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 hidden">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-6 mx-4">
-            <h3 class="text-base font-extrabold text-slate-900 mb-1">Onderdeel kopiëren</h3>
-            <p class="text-xs text-slate-500 mb-4">Kopieer <strong id="copyOnderdeelTitle" class="text-slate-700"></strong> (met al zijn leermiddelen) naar één of meer andere weken in dit blok. Voortgang, eigenaar en opmerkingen beginnen daar leeg.</p>
+    <!-- 6. Flashcards/Quiz aanmaken of bewerken -->
+    <div id="werkvormModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 hidden p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-2xl w-full p-6 mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-start mb-1">
+                <h3 class="text-lg font-bold text-slate-900" id="werkvormModalTitle">Flashcards toevoegen</h3>
+                <button onclick="closeWerkvormModal()" class="text-slate-400 hover:text-slate-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <p class="text-xs text-slate-500 mb-4" id="werkvormModalSubtitle"></p>
 
-            <div class="space-y-1 max-h-[220px] overflow-y-auto pr-1 border border-slate-100 rounded-xl p-2" id="copyOnderdeelWeekList">
-                <!-- Dynamische lijst met weken -->
+            <div id="werkvormNoCloudNotice" class="hidden mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800">
+                Deze functie vereist een ingestelde database (zie README) — zonder Supabase kan er geen deelbare link gemaakt worden.
             </div>
 
-            <div class="pt-4 mt-3 border-t border-slate-100 flex justify-between gap-2">
-                <button onclick="closeCopyOnderdeelModal()" class="px-3 py-2 text-xs font-bold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-xl transition w-full">Annuleren</button>
-                <button onclick="confirmCopyOnderdeel()" class="btn-primary px-3 py-2 text-xs font-bold rounded-xl transition w-full">Kopiëren</button>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Titel</label>
+                    <input type="text" id="werkvormTitleInput" placeholder="Bijv. 'Wk 3 - Hoorcollege begrippen'" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm font-semibold">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">HTML-bestand uploaden</label>
+                    <p class="text-[11px] text-slate-400 mb-1.5">Laat AI een complete, interactieve HTML-pagina genereren en upload 'm hier — die pagina wordt direct getoond op de publieke link. Je kunt de HTML hieronder ook rechtstreeks plakken of nog aanpassen.</p>
+                    <input type="file" id="werkvormFileInput" accept=".html,.htm,text/html" onchange="handleWerkvormFileUpload(event)" class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-600 hover:file:bg-indigo-100 mb-2">
+                    <textarea id="werkvormHtmlInput" rows="8" placeholder="&lt;!DOCTYPE html&gt;...  (of upload hierboven een .html-bestand)" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-xs font-mono"></textarea>
+                </div>
+            </div>
+
+            <div class="pt-4 mt-4 border-t border-slate-100 flex justify-end gap-2">
+                <button onclick="closeWerkvormModal()" class="px-4 py-2 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Annuleren</button>
+                <button onclick="saveWerkvormItem()" class="btn-primary px-4 py-2 text-sm font-semibold rounded-xl transition">Opslaan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. Voorbeeld van een gekoppelde Flashcards/Quiz -->
+    <div id="werkvormPreviewModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 hidden p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-4xl w-full p-6 mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-start mb-1">
+                <h3 class="text-lg font-bold text-slate-900" id="werkvormPreviewTitle">Voorbeeld</h3>
+                <button onclick="closeWerkvormPreview()" class="text-slate-400 hover:text-slate-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div id="werkvormPreviewBody" class="text-sm text-slate-600 space-y-2">
+                <!-- Dynamisch gevuld -->
+            </div>
+            <div class="pt-4 mt-4 border-t border-slate-100 flex justify-end gap-2">
+                <button id="werkvormPreviewOpenLinkBtn" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Open publieke link</button>
+                <button id="werkvormPreviewCopyLinkBtn" class="btn-primary px-4 py-2 text-xs font-semibold rounded-xl transition">Kopieer link</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 8. Bibliotheekoverzicht (alle flashcards/quizzen) -->
+    <div id="bibliotheekModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 hidden p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-3xl w-full p-6 mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-start mb-1">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900">Bibliotheek</h3>
+                    <p class="text-xs text-slate-500">Alle flashcards en quizzen die ooit zijn aangemaakt, over alle opleidingen heen.</p>
+                </div>
+                <button onclick="closeBibliotheekModal()" class="text-slate-400 hover:text-slate-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="mt-4 space-y-2" id="bibliotheekList">
+                <!-- Dynamisch gevuld -->
             </div>
         </div>
     </div>
 
     <!-- Javascript - Logica -->
     <script>
-        // Vaste palette van onderdeel-types (de hoofdcategorieën van een week)
-        const ONDERDEEL_TYPES = [
-            "Leerdoelen",
-            "Briefing docent",
-            "Hoorcollege",
-            "Vaardigheden",
-            "Verwerkingsopdracht",
-            "Toepassingsopdracht",
-            "S.A.M.E.N Leerlijn",
-            "BPV",
-            "SLB",
-            "LOB & B",
-            "Zelfstudie"
-        ];
-        const ONDERDEEL_CUSTOM = "Aangepast";
+        // Vaste palette van onderdeel-types: elke week heeft precies deze twee vakjes,
+        // die elk linken naar één eigen, publiek deelbaar digitaal leermiddel.
+        const ONDERDEEL_TYPES = ["Flashcards", "Quiz"];
 
-        // Vaste palette van leermiddel-types, per onderdeel te koppelen
-        const LEERMIDDEL_TYPES = [
-            "Tekstbestanden",
-            "Podcasts",
-            "Gems",
-            "Presentaties",
-            "Video's",
-            "Flashcards",
-            "Mindmaps",
-            "Infographics",
-            "Quizzen",
-            "Beschrijvingen"
-        ];
-        const LEERMIDDEL_CUSTOM = "Overig";
-
-        // Onderdelen die in een week zijn opengeklapt (niet opgeslagen, puur UI-status)
-        const expandedOnderdelen = new Set();
+        // Tabelnaam per type in Supabase, en het pad van de publieke, inlogvrije speelpagina
+        const WERKVORM_TABLE_TYPE = { "Flashcards": "flashcards", "Quiz": "quiz" };
+        const WERKVORM_PUBLIC_PATH = { "Flashcards": "flashcards", "Quiz": "quiz" };
 
         function generateId(prefix) {
             return prefix + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).substr(2, 6);
@@ -494,11 +507,10 @@
             currentFilter: "all"
         };
 
-        // Tijdelijke opslag voor de geselecteerde taak tijdens voltooiings-toewijzing
-        let pendingCompletion = null;
-
-        // Tijdelijke opslag van het onderdeel dat naar andere weken gekopieerd wordt
-        let pendingCopyOnderdeel = null;
+        // Tijdelijke werk-state van de open Flashcards/Quiz-modal (niet opgeslagen)
+        let pendingWerkvorm = null; // { weekKey, type, itemId, mode: 'create'|'edit' }
+        let pendingWerkvormHtml = ""; // ingelezen/geplakte HTML-inhoud van het huidige item
+        let pendingPreviewItemId = null;
 
         // ============================================================
         //  Cloud-sync via Supabase (database + Google-login)
@@ -717,9 +729,11 @@
         }
 
         // Genereert standaard week data
-        // Standaard, lege staat van één onderdeel (vast of zelf toegevoegd)
+        // Standaard, lege staat van één werkvorm-vakje (Flashcards of Quiz): nog geen
+        // leermiddel gekoppeld. "title" is puur een lokaal gecachet kopie van de titel
+        // van het gekoppelde item, voor weergave zonder extra netwerkverkeer.
         function emptyOnderdeelData() {
-            return { status: "open", owner: null, completedBy: null, completedAt: null, leermiddelen: [] };
+            return { itemId: null, title: null };
         }
 
         function generateEmptyBlock() {
@@ -728,8 +742,7 @@
                 const weekKey = `Wk ${i}`;
                 blockData[weekKey] = {
                     owner: "Vincent",
-                    onderdelen: {},
-                    extraOnderdelen: []
+                    onderdelen: {}
                 };
                 ONDERDEEL_TYPES.forEach(type => {
                     blockData[weekKey].onderdelen[type] = emptyOnderdeelData();
@@ -746,11 +759,13 @@
             return program;
         }
 
-        // Converteert oude datastructuren (string statuses) geruisloos naar objecten met metadata
+        // Converteert oude/opgeslagen datastructuren geruisloos naar de huidige, simpele vorm:
+        // elke week krijgt precies de vakjes uit ONDERDEEL_TYPES, elk met alleen een itemId+title.
+        // Oudere velden (status, eigenaar, leermiddelen, extraOnderdelen, …) worden losgelaten.
         function upgradeSavedData(savedState) {
             if (!savedState) return generateInitialState();
             if (!savedState.programs) savedState.programs = {};
-            
+
             // Zorg dat de people array bestaat
             if (!savedState.people) {
                 savedState.people = [
@@ -765,24 +780,12 @@
                     const block = program[blockKey];
                     Object.keys(block).forEach(weekKey => {
                         const week = block[weekKey];
-                        // Oude platte structuur (deliverables/extraDeliverables) blijft ongemoeid
-                        // staan (niet meer getoond/gebruikt), nieuwe structuur: onderdelen.
-                        if (!week.onderdelen || typeof week.onderdelen !== "object") week.onderdelen = {};
-                        if (!Array.isArray(week.extraOnderdelen)) week.extraOnderdelen = [];
-
+                        const oldOnderdelen = (week.onderdelen && typeof week.onderdelen === "object") ? week.onderdelen : {};
+                        week.onderdelen = {};
                         ONDERDEEL_TYPES.forEach(type => {
-                            if (!week.onderdelen[type]) {
-                                week.onderdelen[type] = emptyOnderdeelData();
-                            } else {
-                                normalizeOnderdeelData(week.onderdelen[type]);
-                            }
+                            week.onderdelen[type] = normalizeOnderdeelData(oldOnderdelen[type]);
                         });
-                        week.extraOnderdelen.forEach(extra => {
-                            if (!extra.id) extra.id = generateId("od");
-                            if (!extra.title) extra.title = "Nieuw blokje";
-                            if (extra.afterKey === undefined) extra.afterKey = null;
-                            normalizeOnderdeelData(extra);
-                        });
+                        delete week.extraOnderdelen;
 
                         // Garandeer dat week eigenaar bestaat in teamlijst, zo niet voeg toe
                         if (week.owner) {
@@ -801,25 +804,14 @@
             return savedState;
         }
 
-        // Zorgt dat een onderdeel (vast of zelf toegevoegd) alle verwachte velden heeft,
-        // inclusief een geldige leermiddelen-array
+        // Zorgt dat een werkvorm-vakje precies de verwachte velden heeft (itemId + title),
+        // ongeacht wat er in oudere/geïmporteerde data stond.
         function normalizeOnderdeelData(obj) {
-            if (!obj.status) obj.status = "open";
-            if (obj.owner === undefined) obj.owner = null;
-            if (obj.completedBy === undefined) obj.completedBy = null;
-            if (obj.completedAt === undefined) obj.completedAt = null;
-            if (!Array.isArray(obj.leermiddelen)) obj.leermiddelen = [];
-            obj.leermiddelen.forEach(lm => {
-                if (!lm.id) lm.id = generateId("lm");
-                if (!lm.title) lm.title = "Nieuw leermiddel";
-                // Leermiddelen kennen alleen nog "open" (niet aanwezig) of "gerealiseerd" (aanwezig)
-                if (lm.status !== "gerealiseerd") lm.status = "open";
-                if (lm.owner === undefined) lm.owner = null;
-                if (lm.opmerking === undefined) lm.opmerking = "";
-                if (lm.completedBy === undefined) lm.completedBy = null;
-                if (lm.completedAt === undefined) lm.completedAt = null;
-                if (lm.afterKey === undefined) lm.afterKey = null;
-            });
+            if (!obj || typeof obj !== "object") return emptyOnderdeelData();
+            return {
+                itemId: (typeof obj.itemId === "string" && obj.itemId) ? obj.itemId : null,
+                title: (typeof obj.title === "string" && obj.title) ? obj.title : null
+            };
         }
 
         function generateInitialState() {
@@ -977,13 +969,10 @@
             }
         }
 
-        // Alle onderdelen van een week (vast + zelf toegevoegd), elk gevolgd door zijn eigen
-        // geneste leermiddelen: dit is de volledige, platte lijst die meetelt voor de voortgang
+        // Alle werkvorm-vakjes van een week (Flashcards + Quiz) — de platte lijst die
+        // meetelt voor de voortgang. "Gereed" betekent hier: er is een itemId gekoppeld.
         function allBoxItems(week) {
-            const onderdelen = Object.values(week.onderdelen).concat(week.extraOnderdelen);
-            let items = [...onderdelen];
-            onderdelen.forEach(o => { items = items.concat(o.leermiddelen); });
-            return items;
+            return ONDERDEEL_TYPES.map(type => week.onderdelen[type]);
         }
 
         function renderDashboard() {
@@ -997,12 +986,9 @@
             let blockDone = 0;
 
             Object.values(blockData).forEach(week => {
-                allBoxItems(week).forEach(del => {
-                    if (del.status === "nvt") return;
+                allBoxItems(week).forEach(item => {
                     blockTotal++;
-                    if (del.status === "gerealiseerd") {
-                        blockDone++;
-                    }
+                    if (item.itemId) blockDone++;
                 });
             });
 
@@ -1010,7 +996,7 @@
 
             // Update blokstatistieken op UI
             document.getElementById("blockProgressPercentage").textContent = `${blockPercentage}%`;
-            document.getElementById("blockProgressFraction").textContent = `${blockDone} van de ${blockTotal} items gerealiseerd`;
+            document.getElementById("blockProgressFraction").textContent = `${blockDone} van de ${blockTotal} werkvormen gekoppeld`;
             document.getElementById("blockProgressBar").style.width = `${blockPercentage}%`;
 
             // 2. TOTAALTELLING OVER ALLE 4 DE BLOKKEN HEEN
@@ -1019,12 +1005,9 @@
 
             Object.values(programData).forEach(block => {
                 Object.values(block).forEach(week => {
-                    allBoxItems(week).forEach(del => {
-                        if (del.status === "nvt") return;
+                    allBoxItems(week).forEach(item => {
                         grandTotal++;
-                        if (del.status === "gerealiseerd") {
-                            grandDone++;
-                        }
+                        if (item.itemId) grandDone++;
                     });
                 });
             });
@@ -1035,204 +1018,55 @@
             renderWeeks();
         }
 
-        // Rendert een onderdeel (vast of zelf toegevoegd) gevolgd door al zijn duplicaten/kinderen
-        function renderOnderdeelChain(weekKey, weekInfo, key) {
-            let html = ONDERDEEL_TYPES.includes(key)
-                ? onderdeelBoxHTML(weekKey, weekInfo, key)
-                : extraOnderdeelBoxHTML(weekKey, weekInfo, weekInfo.extraOnderdelen.find(e => e.id === key));
-            weekInfo.extraOnderdelen
-                .filter(e => e.afterKey === key)
-                .forEach(child => { html += renderOnderdeelChain(weekKey, weekInfo, child.id); });
-            return html;
+        // Icoontjes per werkvorm-type
+        const WERKVORM_ICON = {
+            "Flashcards": `<svg class="w-4 h-4 text-indigo-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h2m0-14h6m-6 0v14m6-14h2a2 2 0 012 2v10a2 2 0 01-2 2h-2m0-14v14"></path></svg>`,
+            "Quiz": `<svg class="w-4 h-4 text-indigo-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`
+        };
+
+        // Bouwt de publieke, inlogvrije link naar een gekoppeld leermiddel
+        function publicWerkvormLink(itemId, type) {
+            const path = WERKVORM_PUBLIC_PATH[type] || "flashcards";
+            return `${window.location.origin}/${path}?id=${encodeURIComponent(itemId)}`;
         }
 
-        function onderdeelBoxHTML(weekKey, weekInfo, type) {
-            return onderdeelBoxCore(weekKey, weekInfo, type, type, weekInfo.onderdelen[type], false);
-        }
+        // Rendert één werkvorm-vakje (Flashcards of Quiz) van een week: leeg → "+ Toevoegen",
+        // gekoppeld → titel + Voorbeeld/Kopieer link/Bewerken/Verwijderen
+        function werkvormBoxHTML(weekKey, weekInfo, type) {
+            const onderdeel = weekInfo.onderdelen[type];
+            const linked = !!onderdeel.itemId;
+            const boxStyle = linked
+                ? "bg-emerald-50 border-emerald-200"
+                : "bg-slate-50 border-slate-200";
 
-        function extraOnderdeelBoxHTML(weekKey, weekInfo, extra) {
-            return onderdeelBoxCore(weekKey, weekInfo, extra.id, extra.title, extra, true);
-        }
-
-        // Gedeelde rendering voor zowel vaste als zelf toegevoegde onderdelen (hoofdcategorieën):
-        // titel, status, eigenaar, dupliceren, n.v.t. — plus een uitklapper met leermiddel-teller
-        function onderdeelBoxCore(weekKey, weekInfo, key, title, onderdeel, isExtra) {
-            const status = onderdeel.status;
-            let btnStyle = "";
-            let iconOrAvatar = "";
-            let tooltipTitle = title;
-            let nameClasses = "hyphens-auto break-words leading-tight pr-1";
-
-            if (status === "open") {
-                btnStyle = "bg-slate-50 text-slate-600 border border-slate-200 hover:bg-slate-100 hover:border-slate-300";
-                iconOrAvatar = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>`;
-            } else if (status === "bezig") {
-                btnStyle = "bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 hover:border-blue-300";
-                iconOrAvatar = `<span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse shrink-0"></span>`;
-            } else if (status === "gerealiseerd") {
-                btnStyle = "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 hover:border-emerald-300";
-                const complName = onderdeel.completedBy || weekInfo.owner || "Vincent";
-                const init = getInitials(complName);
-                const avStyle = getAvatarStyle(complName);
-                const complTime = onderdeel.completedAt ? ` op ${onderdeel.completedAt}` : "";
-                tooltipTitle = `${title} - Voltooid door ${complName}${complTime}`;
-                iconOrAvatar = `<span class="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-extrabold ${avStyle} shrink-0 shadow-sm" title="${complName}">${init}</span>`;
-            } else if (status === "nvt") {
-                btnStyle = "bg-slate-100 text-slate-400 border border-slate-200";
-                nameClasses += " line-through";
-                tooltipTitle = `${title} - Niet van toepassing`;
-                iconOrAvatar = `<span class="text-[8px] font-extrabold text-slate-400 shrink-0">n.v.t.</span>`;
+            let body;
+            if (!linked) {
+                body = `
+                    <button onclick="openWerkvormModal('${weekKey}', '${type}')" class="w-full mt-2 text-[11px] font-bold text-indigo-600 hover:bg-indigo-100 px-2 py-1.5 rounded-lg transition border border-dashed border-indigo-200">
+                        + Toevoegen
+                    </button>
+                `;
+            } else {
+                const title = escapeAttr(onderdeel.title || type);
+                body = `
+                    <p class="text-[10px] text-slate-500 truncate mt-1" title="${title}">${title}</p>
+                    <div class="flex flex-wrap gap-1 mt-2">
+                        <button onclick="openWerkvormPreview('${onderdeel.itemId}', '${type}')" class="text-[9px] font-bold text-indigo-600 bg-white hover:bg-indigo-50 border border-indigo-200 px-2 py-1 rounded transition">Voorbeeld</button>
+                        <button onclick="copyWerkvormLink('${onderdeel.itemId}', '${type}')" class="text-[9px] font-bold text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 px-2 py-1 rounded transition">Kopieer link</button>
+                        <button onclick="openWerkvormModal('${weekKey}', '${type}')" class="text-[9px] font-bold text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 px-2 py-1 rounded transition">Bewerken</button>
+                        <button onclick="removeWerkvormLink('${weekKey}', '${type}')" class="text-[9px] font-bold text-red-500 bg-white hover:bg-red-50 border border-red-200 px-2 py-1 rounded transition">Verwijderen</button>
+                    </div>
+                `;
             }
 
-            const isNvt = status === "nvt";
-            const effectiveOwner = onderdeel.owner || "";
-            const dashOption = `<option value="" ${!effectiveOwner ? 'selected' : ''}>-</option>`;
-            const ownerOptions = appState.people.map(p => `<option value="${p.name}" ${effectiveOwner === p.name ? 'selected' : ''}>${p.name}</option>`).join('');
-            const extraOwnerOption = (effectiveOwner && !appState.people.some(p => p.name === effectiveOwner)) ? `<option value="${effectiveOwner}" selected>${effectiveOwner}</option>` : '';
-
-            const titleHTML = isExtra
-                ? `<input type="text" value="${escapeAttr(title)}"
-                        onblur="updateOnderdeelTitle('${weekKey}', '${key}', this.value)" onclick="event.stopPropagation()"
-                        class="${nameClasses} text-[10px] font-bold tracking-tight bg-transparent border-b border-transparent hover:border-slate-300 focus:border-indigo-500 focus:outline-none w-full min-w-0">`
-                : `<span class="${nameClasses}">${title}</span>`;
-
-            const isExpanded = expandedOnderdelen.has(weekKey + "||" + key);
-            const lmCount = onderdeel.leermiddelen.length;
-            const lmDoneCount = onderdeel.leermiddelen.filter(l => l.status === "gerealiseerd").length;
-            const lmBadge = lmCount > 0 ? `${lmDoneCount}/${lmCount}` : "0";
-
-            const removeBtn = isExtra
-                ? `<button onclick="removeOnderdeel('${weekKey}', '${key}')" class="text-slate-300 hover:text-red-500 transition" title="Blokje verwijderen">
-                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                   </button>`
-                : '';
-
-            const spanClass = isExpanded ? "col-span-1 sm:col-span-2 lg:col-span-3" : "";
-
-            const titleRow = isExtra
-                ? `<div class="flex items-center gap-1 flex-1 min-w-0">
-                       <button onclick="toggleOnderdeelStatus('${weekKey}', '${key}')" ${isNvt ? 'disabled' : ''} class="shrink-0 ${isNvt ? 'cursor-not-allowed' : ''}" title="Status wijzigen">${iconOrAvatar}</button>
-                       ${titleHTML}
-                   </div>`
-                : `<button onclick="toggleOnderdeelStatus('${weekKey}', '${key}')" ${isNvt ? 'disabled' : ''}
-                        class="deliverable-btn flex items-center gap-1 text-[10px] font-bold tracking-tight text-left flex-1 min-w-0 ${isNvt ? 'cursor-not-allowed' : ''}">
-                        ${titleHTML}
-                        ${iconOrAvatar}
-                   </button>`;
-
             return `
-                <div class="flex flex-col gap-1 p-2 rounded-xl shadow-sm min-h-[64px] ${btnStyle} ${spanClass}" title="${tooltipTitle}">
-                    <div class="flex items-center justify-between gap-1">
-                        ${titleRow}
-                        <div class="shrink-0 flex items-center gap-1">
-                            <button onclick="toggleOnderdeelExpand('${weekKey}', '${key}')"
-                                    class="flex items-center gap-0.5 text-[9px] font-bold px-1 rounded ${lmCount > 0 ? 'text-indigo-600 bg-indigo-50' : 'text-slate-300'}"
-                                    title="${lmDoneCount} van de ${lmCount} leermiddel${lmCount === 1 ? '' : 'en'} aanwezig — klik om leermiddelen te ${isExpanded ? 'verbergen' : 'tonen'}">
-                                <svg class="w-2.5 h-2.5 transition-transform ${isExpanded ? 'rotate-90' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-                                ${lmBadge}
-                            </button>
-                            <button onclick="duplicateOnderdeel('${weekKey}', '${key}')" class="text-slate-300 hover:text-indigo-600 transition" title="Dupliceren als eigen blokje">
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
-                            </button>
-                            <button onclick="openCopyOnderdeelModal('${weekKey}', '${key}')" class="text-slate-300 hover:text-indigo-600 transition" title="Kopieer naar andere week(en), inclusief leermiddelen">
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
-                            </button>
-                            ${removeBtn}
-                            <label class="flex items-center cursor-pointer" title="Niet van toepassing">
-                                <input type="checkbox" onchange="toggleOnderdeelNvt('${weekKey}', '${key}', this.checked)" ${isNvt ? 'checked' : ''}
-                                       class="w-3 h-3 rounded border-slate-300 accent-slate-500 cursor-pointer">
-                            </label>
-                        </div>
+                <div class="flex flex-col p-3 rounded-xl border shadow-sm ${boxStyle}">
+                    <div class="flex items-center gap-1.5">
+                        ${WERKVORM_ICON[type] || ""}
+                        <span class="text-xs font-bold text-slate-800">${type}</span>
+                        <span class="ml-auto w-2 h-2 rounded-full ${linked ? 'bg-emerald-500' : 'bg-slate-300'}" title="${linked ? 'Gekoppeld' : 'Nog niet gekoppeld'}"></span>
                     </div>
-                    <select onchange="updateOnderdeelOwner('${weekKey}', '${key}', this.value)"
-                            class="text-[9px] font-semibold bg-white/70 border border-slate-200 rounded px-1 py-0.5 focus:outline-none focus:border-indigo-500 w-full">
-                        ${dashOption}${ownerOptions}${extraOwnerOption}
-                    </select>
-                    ${isExpanded ? leermiddelenPanelHTML(weekKey, key, onderdeel) : ''}
-                </div>
-            `;
-        }
-
-        // Rendert de uitklapbare lijst met leermiddelen binnen een onderdeel, plus de rij om er
-        // zelf een toe te voegen (uit de vaste palette, met eigen titel, of volledig aangepast)
-        function leermiddelenPanelHTML(weekKey, onderdeelKey, onderdeel) {
-            const rows = onderdeel.leermiddelen.length > 0
-                ? onderdeel.leermiddelen.filter(l => !l.afterKey).map(l => renderLeermiddelChain(weekKey, onderdeelKey, onderdeel, l.id)).join('')
-                : `<p class="text-[10px] text-slate-400 italic px-0.5">Nog geen leermiddelen gekoppeld.</p>`;
-
-            const typeOptions = LEERMIDDEL_TYPES.map(t => `<option value="${t}">${t}</option>`).join('')
-                + `<option value="${LEERMIDDEL_CUSTOM}">Overig…</option>`;
-            const lmid = weekKey.replace(/\s+/g, "_") + "-" + onderdeelKey;
-
-            return `
-                <div class="mt-2 pt-2 border-t border-slate-200/70 space-y-1.5" onclick="event.stopPropagation()">
-                    ${rows}
-                    <div class="flex items-center gap-1 pt-1">
-                        <select id="newLmType-${lmid}" class="text-[9px] font-semibold bg-white border border-slate-200 rounded px-1.5 py-1 focus:outline-none focus:border-indigo-500 shrink-0">
-                            ${typeOptions}
-                        </select>
-                        <input type="text" id="newLmTitle-${lmid}" placeholder="Titel (optioneel, bijv. 'PPT 2')…"
-                                class="text-[9px] flex-1 min-w-0 border border-slate-200 rounded px-1.5 py-1 focus:outline-none focus:border-indigo-500"
-                                onkeydown="if(event.key==='Enter'){addLeermiddelFromInputs('${weekKey}','${onderdeelKey}');}">
-                        <button onclick="addLeermiddelFromInputs('${weekKey}', '${onderdeelKey}')" class="text-[9px] font-bold text-indigo-600 hover:bg-indigo-50 px-2 py-1 rounded transition shrink-0">+ Leermiddel</button>
-                    </div>
-                </div>
-            `;
-        }
-
-        function renderLeermiddelChain(weekKey, onderdeelKey, onderdeel, lmId) {
-            let html = leermiddelRowHTML(weekKey, onderdeelKey, onderdeel.leermiddelen.find(l => l.id === lmId));
-            onderdeel.leermiddelen
-                .filter(l => l.afterKey === lmId)
-                .forEach(child => { html += renderLeermiddelChain(weekKey, onderdeelKey, onderdeel, child.id); });
-            return html;
-        }
-
-        // Rendert één leermiddel-regel (titel, status, eigenaar, opmerking) binnen een onderdeel
-        function leermiddelRowHTML(weekKey, onderdeelKey, lm) {
-            const isDone = lm.status === "gerealiseerd";
-            let btnStyle = "bg-white border-slate-200";
-            let tooltipTitle = "Nog niet aanwezig";
-            let avatarBadge = "";
-
-            if (isDone) {
-                btnStyle = "bg-emerald-50 border-emerald-200";
-                const complName = lm.completedBy || "Vincent";
-                const init = getInitials(complName);
-                const avStyle = getAvatarStyle(complName);
-                const complTime = lm.completedAt ? ` op ${lm.completedAt}` : "";
-                tooltipTitle = `Aanwezig — voltooid door ${complName}${complTime}`;
-                avatarBadge = `<span class="w-4 h-4 rounded-full flex items-center justify-center text-[7px] font-extrabold ${avStyle} shrink-0 shadow-sm" title="${complName}">${init}</span>`;
-            }
-
-            const effectiveOwner = lm.owner || "";
-            const dashOption = `<option value="" ${!effectiveOwner ? 'selected' : ''}>-</option>`;
-            const ownerOptions = appState.people.map(p => `<option value="${p.name}" ${effectiveOwner === p.name ? 'selected' : ''}>${p.name}</option>`).join('');
-            const extraOwnerOption = (effectiveOwner && !appState.people.some(p => p.name === effectiveOwner)) ? `<option value="${effectiveOwner}" selected>${effectiveOwner}</option>` : '';
-
-            return `
-                <div class="flex flex-wrap items-center gap-1.5 p-1.5 rounded-lg border ${btnStyle}" title="${tooltipTitle}">
-                    <label class="flex items-center gap-1 cursor-pointer shrink-0" title="Aanwezig — vink aan zodra dit leermiddel klaar/beschikbaar is">
-                        <input type="checkbox" onchange="toggleLeermiddelAanwezig('${weekKey}', '${onderdeelKey}', '${lm.id}', this.checked)" ${isDone ? 'checked' : ''}
-                               class="w-3.5 h-3.5 rounded border-slate-300 accent-emerald-600 cursor-pointer">
-                        ${avatarBadge}
-                    </label>
-                    <input type="text" value="${escapeAttr(lm.title)}"
-                            onblur="updateLeermiddelTitle('${weekKey}', '${onderdeelKey}', '${lm.id}', this.value)"
-                            class="text-[10px] font-bold text-slate-700 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-indigo-500 focus:outline-none px-0.5 py-0.5 w-24 shrink-0">
-                    <select onchange="updateLeermiddelOwner('${weekKey}', '${onderdeelKey}', '${lm.id}', this.value)"
-                            class="text-[9px] font-semibold bg-white/70 border border-slate-200 rounded px-1 py-0.5 focus:outline-none focus:border-indigo-500 w-20 shrink-0">
-                        ${dashOption}${ownerOptions}${extraOwnerOption}
-                    </select>
-                    <input type="text" value="${escapeAttr(lm.opmerking || '')}" placeholder="Opmerking…"
-                            onblur="updateLeermiddelOpmerking('${weekKey}', '${onderdeelKey}', '${lm.id}', this.value)"
-                            class="text-[9px] flex-1 min-w-[100px] border border-slate-200 rounded px-1.5 py-0.5 focus:outline-none focus:border-indigo-500 bg-white/70">
-                    <button onclick="duplicateLeermiddel('${weekKey}', '${onderdeelKey}', '${lm.id}')" class="text-slate-300 hover:text-indigo-600 shrink-0" title="Dupliceren">
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
-                    </button>
-                    <button onclick="removeLeermiddel('${weekKey}', '${onderdeelKey}', '${lm.id}')" class="text-slate-300 hover:text-red-500 shrink-0" title="Verwijderen">
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                    </button>
+                    ${body}
                 </div>
             `;
         }
@@ -1240,16 +1074,16 @@
         function renderWeeks() {
             const container = document.getElementById("weeksContainer");
             container.innerHTML = "";
-            
+
             const blockData = appState.programs[appState.currentProgram]?.[appState.currentBlock] || {};
-            
+
             Object.keys(blockData).forEach(weekKey => {
                 const weekInfo = blockData[weekKey];
-                
-                // Bereken voortgang per week (n.v.t. telt niet mee)
+
+                // Bereken voortgang per week: aantal gekoppelde werkvormen van de 2 mogelijke
                 const weekBoxItems = allBoxItems(weekInfo);
-                let wkTotal = weekBoxItems.filter(d => d.status !== "nvt").length;
-                let wkDone = weekBoxItems.filter(d => d.status === "gerealiseerd").length;
+                let wkTotal = weekBoxItems.length;
+                let wkDone = weekBoxItems.filter(d => d.itemId).length;
                 let wkProgress = wkTotal > 0 ? Math.round((wkDone / wkTotal) * 100) : 0;
 
                 // Check of de week verborgen moet worden obv filter
@@ -1258,8 +1092,9 @@
                 }
 
                 const card = document.createElement("div");
+                card.id = `weekcard-${weekKey.replace(/\s+/g, "_")}`;
                 card.className = "bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between";
-                
+
                 // Week Header
                 let headerHTML = `
                     <div class="flex items-start justify-between border-b border-slate-100 pb-3 mb-4">
@@ -1267,7 +1102,7 @@
                             <h3 class="text-lg font-bold text-slate-900">${weekKey}</h3>
                             <div class="flex items-center gap-1.5 mt-0.5">
                                 <span class="text-xs text-slate-400 font-medium">Week-eigenaar:</span>
-                                <select onchange="updateWeekOwner('${weekKey}', this.value)" 
+                                <select onchange="updateWeekOwner('${weekKey}', this.value)"
                                     class="text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded px-1 py-0.5 focus:outline-none transition w-32">
                                     ${appState.people.map(p => `<option value="${p.name}" ${weekInfo.owner === p.name ? 'selected' : ''}>${p.name}</option>`).join('')}
                                     ${!appState.people.some(p => p.name === weekInfo.owner) ? `<option value="${weekInfo.owner}" selected>${weekInfo.owner}</option>` : ''}
@@ -1283,35 +1118,14 @@
                     </div>
                 `;
 
-                // Onderdelen-grid: elk vast onderdeel (hoofdcategorie) gevolgd door zijn eigen
-                // duplicaten/kinderen, zodat een duplicaat direct naast het origineel verschijnt
-                let deliverablesHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mb-4">`;
-
+                // Precies twee vakjes per week: Flashcards en Quiz
+                let boxesHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">`;
                 ONDERDEEL_TYPES.forEach(type => {
-                    deliverablesHTML += renderOnderdeelChain(weekKey, weekInfo, type);
+                    boxesHTML += werkvormBoxHTML(weekKey, weekInfo, type);
                 });
-                // Volledig nieuwe blokjes (via "+ Blokje toevoegen", niet gekoppeld aan een origineel)
-                weekInfo.extraOnderdelen.filter(e => !e.afterKey).forEach(extra => {
-                    deliverablesHTML += renderOnderdeelChain(weekKey, weekInfo, extra.id);
-                });
-                deliverablesHTML += `</div>`;
+                boxesHTML += `</div>`;
 
-                // Rij om zelf een nieuw onderdeel toe te voegen
-                let addBoxHTML = `
-                    <div class="mb-4 -mt-2">
-                        <button onclick="addExtraOnderdeel('${weekKey}', '')" class="text-[10px] font-bold text-indigo-600 hover:bg-indigo-50 px-2 py-1 rounded transition">+ Blokje toevoegen</button>
-                    </div>
-                `;
-
-                // Week Acties
-                let footerHTML = `
-                    <div class="flex justify-end gap-2 pt-2 border-t border-slate-50">
-                        <button onclick="triggerWeekCompletion('${weekKey}')" class="text-[10px] font-bold text-emerald-600 hover:bg-emerald-50 px-2 py-1 rounded transition">Week Voltooien</button>
-                        <button onclick="setWeekStatus('${weekKey}', 'open')" class="text-[10px] font-bold text-slate-500 hover:bg-slate-50 px-2 py-1 rounded transition">Reset Week</button>
-                    </div>
-                `;
-
-                card.innerHTML = headerHTML + deliverablesHTML + addBoxHTML + footerHTML;
+                card.innerHTML = headerHTML + boxesHTML;
                 container.appendChild(card);
             });
 
@@ -1360,317 +1174,10 @@
             renderDashboard();
         }
 
-        // Vindt een onderdeel (vast of zelf toegevoegd) op basis van zijn key
-        function findOnderdeel(weekKey, key) {
+        // Vindt het werkvorm-vakje (Flashcards of Quiz) van een specifieke week
+        function getOnderdeel(weekKey, type) {
             const week = appState.programs[appState.currentProgram][appState.currentBlock][weekKey];
-            if (ONDERDEEL_TYPES.includes(key)) return week.onderdelen[key];
-            return week.extraOnderdelen.find(o => o.id === key) || null;
-        }
-
-        function onderdeelTitle(weekKey, key) {
-            if (ONDERDEEL_TYPES.includes(key)) return key;
-            const onderdeel = findOnderdeel(weekKey, key);
-            return onderdeel ? onderdeel.title : key;
-        }
-
-        function findLeermiddel(weekKey, onderdeelKey, lmId) {
-            const onderdeel = findOnderdeel(weekKey, onderdeelKey);
-            if (!onderdeel) return null;
-            return onderdeel.leermiddelen.find(l => l.id === lmId) || null;
-        }
-
-        // ---- Onderdelen (hoofdcategorieën): status, eigenaar, dupliceren, uitklappen ----
-
-        // Toggles status van een onderdeel (open -> bezig -> gerealiseerd (met prompt) -> open)
-        function toggleOnderdeelStatus(weekKey, key) {
-            const onderdeel = findOnderdeel(weekKey, key);
-            if (!onderdeel || onderdeel.status === "nvt") return;
-
-            if (onderdeel.status === "open") {
-                onderdeel.status = "bezig";
-                saveToLocalStorage();
-                renderDashboard();
-            } else if (onderdeel.status === "bezig") {
-                handleOnderdeelCompletion(weekKey, key);
-            } else if (onderdeel.status === "gerealiseerd") {
-                onderdeel.status = "open";
-                onderdeel.completedBy = null;
-                onderdeel.completedAt = null;
-                saveToLocalStorage();
-                renderDashboard();
-            }
-        }
-
-        // Zet een onderdeel op 'n.v.t.' (of terug naar open) via het aparte vinkje
-        function toggleOnderdeelNvt(weekKey, key, checked) {
-            const onderdeel = findOnderdeel(weekKey, key);
-            if (!onderdeel) return;
-            if (checked) {
-                onderdeel.status = "nvt";
-                onderdeel.completedBy = null;
-                onderdeel.completedAt = null;
-            } else {
-                onderdeel.status = "open";
-            }
-            saveToLocalStorage();
-            renderDashboard();
-        }
-
-        // Regelt het afronden van een onderdeel en vraagt indien nodig wie het deed.
-        // Staat er al een eigenaar op het onderdeel, dan is dat leidend — geen vraag nodig.
-        function handleOnderdeelCompletion(weekKey, key) {
-            const onderdeel = findOnderdeel(weekKey, key);
-            if (onderdeel && onderdeel.owner) {
-                finalizeOnderdeelCompletion(weekKey, key, onderdeel.owner);
-                return;
-            }
-            const linkedPeople = getPeopleLinkedToProgram(appState.currentProgram);
-            if (linkedPeople.length > 1) {
-                pendingCompletion = { weekKey, onderdeelKey: key, kind: "onderdeel" };
-                openCompletionModal(linkedPeople);
-            } else {
-                const completer = linkedPeople.length === 1 ? linkedPeople[0].name : "Systeem";
-                finalizeOnderdeelCompletion(weekKey, key, completer);
-            }
-        }
-
-        function finalizeOnderdeelCompletion(weekKey, key, personName) {
-            const onderdeel = findOnderdeel(weekKey, key);
-            if (!onderdeel) return;
-            onderdeel.status = "gerealiseerd";
-            onderdeel.completedBy = personName;
-            onderdeel.completedAt = new Date().toLocaleDateString("nl-NL") + " " + new Date().toLocaleTimeString("nl-NL", {hour: '2-digit', minute:'2-digit'});
-            saveToLocalStorage();
-            renderDashboard();
-            showToast(`"${onderdeelTitle(weekKey, key)}" gemarkeerd als voltooid door ${personName}!`);
-        }
-
-        // Wijzig de eigenaar van een specifiek onderdeel
-        function updateOnderdeelOwner(weekKey, key, newOwner) {
-            const onderdeel = findOnderdeel(weekKey, key);
-            if (!onderdeel) return;
-            onderdeel.owner = newOwner || null;
-            saveToLocalStorage();
-            showToast(newOwner ? `Eigenaar gewijzigd naar ${newOwner}` : `Eigenaar gewist`);
-        }
-
-        // Wijzig de titel van een zelf toegevoegd onderdeel
-        function updateOnderdeelTitle(weekKey, key, newTitle) {
-            const onderdeel = findOnderdeel(weekKey, key);
-            if (!onderdeel) return;
-            onderdeel.title = newTitle.trim() || "Nieuw blokje";
-            saveToLocalStorage();
-            renderWeeks();
-        }
-
-        // Klapt de leermiddelen van een onderdeel in/uit (puur UI-status, niet opgeslagen)
-        function toggleOnderdeelExpand(weekKey, key) {
-            const stateKey = weekKey + "||" + key;
-            if (expandedOnderdelen.has(stateKey)) {
-                expandedOnderdelen.delete(stateKey);
-            } else {
-                expandedOnderdelen.add(stateKey);
-            }
-            renderWeeks();
-        }
-
-        // Voegt een nieuw, leeg onderdeel toe met een zelf te bepalen titel (direct te bewerken).
-        // "afterKey" bepaalt naast welk onderdeel dit nieuwe onderdeel getoond wordt (het onderdeel
-        // waarvan het een duplicaat is); null/ontbrekend betekent: helemaal los, achteraan de week.
-        function addExtraOnderdeel(weekKey, title, afterKey) {
-            const week = appState.programs[appState.currentProgram][appState.currentBlock][weekKey];
-            week.extraOnderdelen.push({
-                id: generateId("od"),
-                title: (title || "").trim() || "Nieuw blokje",
-                afterKey: afterKey || null,
-                ...emptyOnderdeelData()
-            });
-            saveToLocalStorage();
-            renderDashboard();
-        }
-
-        // Dupliceert een bestaand onderdeel (vast of zelf toegevoegd) als nieuw, leeg onderdeel
-        // met dezelfde titel, direct naast het origineel (de leermiddelen worden niet meegekopieerd)
-        function duplicateOnderdeel(weekKey, key) {
-            const title = onderdeelTitle(weekKey, key);
-            addExtraOnderdeel(weekKey, title, key);
-            showToast(`"${title}" gedupliceerd — pas de titel aan waar nodig`);
-        }
-
-        // Opent de "kopieer naar andere week(en)"-keuzelijst voor een onderdeel
-        function openCopyOnderdeelModal(weekKey, key) {
-            const onderdeel = findOnderdeel(weekKey, key);
-            if (!onderdeel) return;
-
-            pendingCopyOnderdeel = { weekKey, key };
-            document.getElementById("copyOnderdeelTitle").textContent = onderdeelTitle(weekKey, key);
-
-            const blockData = appState.programs[appState.currentProgram][appState.currentBlock];
-            const list = document.getElementById("copyOnderdeelWeekList");
-            list.innerHTML = Object.keys(blockData)
-                .filter(wk => wk !== weekKey)
-                .map(wk => `
-                    <label class="flex items-center gap-2 p-2 rounded-lg hover:bg-slate-50 cursor-pointer">
-                        <input type="checkbox" value="${wk}" class="copy-onderdeel-week-checkbox rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                        <span class="text-xs font-semibold text-slate-700">${wk}</span>
-                    </label>
-                `).join('');
-
-            document.getElementById("copyOnderdeelModal").classList.remove("hidden");
-        }
-
-        function closeCopyOnderdeelModal() {
-            document.getElementById("copyOnderdeelModal").classList.add("hidden");
-            pendingCopyOnderdeel = null;
-        }
-
-        // Kopieert een onderdeel (met al zijn leermiddelen, maar zonder voortgang/eigenaar/opmerking)
-        // naar de gekozen weken. Voor vaste onderdelen worden de leermiddelen toegevoegd aan het
-        // gelijknamige onderdeel in de doelweek; voor zelf toegevoegde onderdelen komt er een nieuw
-        // blokje met dezelfde titel bij.
-        function confirmCopyOnderdeel() {
-            if (!pendingCopyOnderdeel) return;
-            const { weekKey, key } = pendingCopyOnderdeel;
-            const source = findOnderdeel(weekKey, key);
-            if (!source) return;
-
-            const targetWeeks = [...document.querySelectorAll(".copy-onderdeel-week-checkbox:checked")].map(c => c.value);
-            if (targetWeeks.length === 0) {
-                showToast("Kies minstens één week om naar te kopiëren", true);
-                return;
-            }
-
-            const title = onderdeelTitle(weekKey, key);
-            const isFixedType = ONDERDEEL_TYPES.includes(key);
-            const blockData = appState.programs[appState.currentProgram][appState.currentBlock];
-
-            targetWeeks.forEach(targetWeekKey => {
-                const targetWeek = blockData[targetWeekKey];
-                let targetOnderdeel;
-                if (isFixedType) {
-                    targetOnderdeel = targetWeek.onderdelen[key];
-                } else {
-                    targetOnderdeel = { id: generateId("od"), title: title, afterKey: null, ...emptyOnderdeelData() };
-                    targetWeek.extraOnderdelen.push(targetOnderdeel);
-                }
-                source.leermiddelen.forEach(lm => {
-                    targetOnderdeel.leermiddelen.push({
-                        id: generateId("lm"),
-                        title: lm.title,
-                        status: "open", owner: null, opmerking: "", completedBy: null, completedAt: null,
-                        afterKey: null
-                    });
-                });
-            });
-
-            saveToLocalStorage();
-            renderDashboard();
-            showToast(`"${title}" gekopieerd naar ${targetWeeks.length} week${targetWeeks.length === 1 ? '' : 'en'}`);
-            closeCopyOnderdeelModal();
-        }
-
-        // Verwijdert een zelf toegevoegd onderdeel (met bevestiging als er al voortgang op staat)
-        function removeOnderdeel(weekKey, id) {
-            const week = appState.programs[appState.currentProgram][appState.currentBlock][weekKey];
-            const extra = week.extraOnderdelen.find(o => o.id === id);
-            if (!extra) return;
-
-            const doRemove = () => {
-                // Eventuele duplicaten van dít onderdeel "erven" zijn plek, zodat ze niet
-                // onzichtbaar achterin de week belanden nadat hun origineel is verwijderd
-                week.extraOnderdelen.forEach(o => {
-                    if (o.afterKey === id) o.afterKey = extra.afterKey;
-                });
-                week.extraOnderdelen = week.extraOnderdelen.filter(o => o.id !== id);
-                expandedOnderdelen.delete(weekKey + "||" + id);
-                saveToLocalStorage();
-                renderDashboard();
-                closeConfirmModal();
-            };
-
-            const hasProgress = extra.status !== "open" || extra.owner || extra.leermiddelen.length > 0;
-            if (hasProgress) {
-                openConfirmModal(
-                    "Blokje verwijderen?",
-                    `Weet je zeker dat je <strong>${escapeAttr(extra.title)}</strong> wilt verwijderen? Status, eigenaar en gekoppelde leermiddelen gaan verloren.`,
-                    doRemove
-                );
-            } else {
-                doRemove();
-            }
-        }
-
-        // Trigger bij het afronden van een hele week
-        function triggerWeekCompletion(weekKey) {
-            const linkedPeople = getPeopleLinkedToProgram(appState.currentProgram);
-
-            if (linkedPeople.length > 1) {
-                pendingCompletion = { weekKey, isWeek: true };
-                openCompletionModal(linkedPeople);
-            } else {
-                const completer = linkedPeople.length === 1 ? linkedPeople[0].name : "Systeem";
-                setWeekStatusWithCompleter(weekKey, "gerealiseerd", completer);
-            }
-        }
-
-        function setWeekStatusWithCompleter(weekKey, status, completerName) {
-            const week = appState.programs[appState.currentProgram][appState.currentBlock][weekKey];
-            const completedAt = status === "gerealiseerd" ? (new Date().toLocaleDateString("nl-NL") + " " + new Date().toLocaleTimeString("nl-NL", {hour: '2-digit', minute:'2-digit'})) : null;
-            Object.values(week.onderdelen).concat(week.extraOnderdelen).forEach(onderdeel => {
-                onderdeel.status = status;
-                onderdeel.completedBy = status === "gerealiseerd" ? completerName : null;
-                onderdeel.completedAt = completedAt;
-                onderdeel.leermiddelen.forEach(lm => {
-                    lm.status = status;
-                    lm.completedBy = status === "gerealiseerd" ? completerName : null;
-                    lm.completedAt = completedAt;
-                });
-            });
-            saveToLocalStorage();
-            renderDashboard();
-            showToast(status === 'gerealiseerd' ? `${weekKey} voltooid door ${completerName}!` : `${weekKey} gereset!`);
-        }
-
-        // Generieke statuswijziging (bijv. resetten van een week)
-        function setWeekStatus(weekKey, status) {
-            const week = appState.programs[appState.currentProgram][appState.currentBlock][weekKey];
-            Object.values(week.onderdelen).concat(week.extraOnderdelen).forEach(onderdeel => {
-                onderdeel.status = status;
-                onderdeel.completedBy = null;
-                onderdeel.completedAt = null;
-                onderdeel.leermiddelen.forEach(lm => {
-                    lm.status = status;
-                    lm.completedBy = null;
-                    lm.completedAt = null;
-                });
-            });
-            saveToLocalStorage();
-            renderDashboard();
-            showToast(`${weekKey} status gewijzigd naar '${status}'`);
-        }
-
-        // Zet alle onderdelen (en hun leermiddelen) in het hele blok op bepaalde status
-        function setAllBlockOnderdelen(status) {
-            const linkedPeople = getPeopleLinkedToProgram(appState.currentProgram);
-            const completer = linkedPeople.length > 0 ? linkedPeople[0].name : "Vincent";
-
-            const blockData = appState.programs[appState.currentProgram][appState.currentBlock];
-            Object.keys(blockData).forEach(weekKey => {
-                const week = blockData[weekKey];
-                Object.values(week.onderdelen).concat(week.extraOnderdelen).forEach(onderdeel => {
-                    onderdeel.status = status;
-                    onderdeel.completedBy = status === "gerealiseerd" ? completer : null;
-                    onderdeel.completedAt = status === "gerealiseerd" ? new Date().toLocaleDateString() : null;
-                    onderdeel.leermiddelen.forEach(lm => {
-                        lm.status = status;
-                        lm.completedBy = status === "gerealiseerd" ? completer : null;
-                        lm.completedAt = status === "gerealiseerd" ? new Date().toLocaleDateString() : null;
-                    });
-                });
-            });
-            saveToLocalStorage();
-            renderDashboard();
-            showToast(`Alle items in dit blok gewijzigd naar '${status}'`);
+            return week ? week.onderdelen[type] : null;
         }
 
         // Wijzig de eigenaar van een specifieke week
@@ -1678,143 +1185,6 @@
             appState.programs[appState.currentProgram][appState.currentBlock][weekKey].owner = newOwner;
             saveToLocalStorage();
             showToast(`Eigenaar van ${weekKey} gewijzigd naar ${newOwner}`);
-        }
-
-        // ---- Leermiddelen: geneste blokjes binnen een onderdeel ----
-
-        // Voegt een leermiddel toe aan een onderdeel, uit de vaste palette of aangepast.
-        // "afterKey" plaatst het direct naast het leermiddel waarvan het een duplicaat is.
-        function addLeermiddel(weekKey, onderdeelKey, title, afterKey) {
-            const onderdeel = findOnderdeel(weekKey, onderdeelKey);
-            if (!onderdeel) return;
-            onderdeel.leermiddelen.push({
-                id: generateId("lm"),
-                title: (title || "").trim() || "Nieuw leermiddel",
-                status: "open", owner: null, opmerking: "", completedBy: null, completedAt: null,
-                afterKey: afterKey || null
-            });
-            saveToLocalStorage();
-            renderDashboard();
-        }
-
-        function addLeermiddelFromInputs(weekKey, onderdeelKey) {
-            const lmid = weekKey.replace(/\s+/g, "_") + "-" + onderdeelKey;
-            const typeSelect = document.getElementById(`newLmType-${lmid}`);
-            const titleInput = document.getElementById(`newLmTitle-${lmid}`);
-            if (!typeSelect || !titleInput) return;
-            const type = typeSelect.value;
-            const customTitle = titleInput.value;
-            if (type === LEERMIDDEL_CUSTOM && !customTitle.trim()) {
-                showToast("Geef een titel op voor het aangepaste leermiddel", true);
-                return;
-            }
-            addLeermiddel(weekKey, onderdeelKey, customTitle.trim() || type);
-            titleInput.value = "";
-        }
-
-        // Dupliceert een leermiddel als nieuw, leeg leermiddel met dezelfde titel, direct ernaast
-        function duplicateLeermiddel(weekKey, onderdeelKey, lmId) {
-            const lm = findLeermiddel(weekKey, onderdeelKey, lmId);
-            if (!lm) return;
-            addLeermiddel(weekKey, onderdeelKey, lm.title, lmId);
-        }
-
-        // Verwijdert een leermiddel (met bevestiging als er al voortgang op staat)
-        function removeLeermiddel(weekKey, onderdeelKey, lmId) {
-            const onderdeel = findOnderdeel(weekKey, onderdeelKey);
-            const lm = findLeermiddel(weekKey, onderdeelKey, lmId);
-            if (!onderdeel || !lm) return;
-
-            const doRemove = () => {
-                onderdeel.leermiddelen.forEach(l => { if (l.afterKey === lmId) l.afterKey = lm.afterKey; });
-                onderdeel.leermiddelen = onderdeel.leermiddelen.filter(l => l.id !== lmId);
-                saveToLocalStorage();
-                renderDashboard();
-                closeConfirmModal();
-            };
-
-            const hasProgress = lm.status !== "open" || lm.owner || lm.opmerking;
-            if (hasProgress) {
-                openConfirmModal(
-                    "Leermiddel verwijderen?",
-                    `Weet je zeker dat je <strong>${escapeAttr(lm.title)}</strong> wilt verwijderen? Status, eigenaar en opmerking gaan verloren.`,
-                    doRemove
-                );
-            } else {
-                doRemove();
-            }
-        }
-
-        // Wijzig de titel van een leermiddel
-        function updateLeermiddelTitle(weekKey, onderdeelKey, lmId, newTitle) {
-            const lm = findLeermiddel(weekKey, onderdeelKey, lmId);
-            if (!lm) return;
-            lm.title = newTitle.trim() || "Nieuw leermiddel";
-            saveToLocalStorage();
-            renderWeeks();
-        }
-
-        // Vinkt een leermiddel aan/uit als 'Aanwezig' (klaar/beschikbaar). Aanvinken telt mee in
-        // de voortgang en vraagt (bij meerdere teamleden) wie het gereed heeft gemaakt.
-        function toggleLeermiddelAanwezig(weekKey, onderdeelKey, lmId, checked) {
-            const lm = findLeermiddel(weekKey, onderdeelKey, lmId);
-            if (!lm) return;
-
-            if (checked) {
-                handleLeermiddelCompletion(weekKey, onderdeelKey, lmId);
-            } else {
-                lm.status = "open";
-                lm.completedBy = null;
-                lm.completedAt = null;
-                saveToLocalStorage();
-                renderDashboard();
-            }
-        }
-
-        // Regelt het afronden van een leermiddel en vraagt indien nodig wie het deed
-        // Staat er al een eigenaar op het leermiddel, dan is dat leidend — geen vraag nodig.
-        function handleLeermiddelCompletion(weekKey, onderdeelKey, lmId) {
-            const lm = findLeermiddel(weekKey, onderdeelKey, lmId);
-            if (lm && lm.owner) {
-                finalizeLeermiddelCompletion(weekKey, onderdeelKey, lmId, lm.owner);
-                return;
-            }
-            const linkedPeople = getPeopleLinkedToProgram(appState.currentProgram);
-            if (linkedPeople.length > 1) {
-                pendingCompletion = { weekKey, onderdeelKey, leermiddelId: lmId, kind: "leermiddel" };
-                openCompletionModal(linkedPeople);
-            } else {
-                const completer = linkedPeople.length === 1 ? linkedPeople[0].name : "Systeem";
-                finalizeLeermiddelCompletion(weekKey, onderdeelKey, lmId, completer);
-            }
-        }
-
-        function finalizeLeermiddelCompletion(weekKey, onderdeelKey, lmId, personName) {
-            const lm = findLeermiddel(weekKey, onderdeelKey, lmId);
-            if (!lm) return;
-            lm.status = "gerealiseerd";
-            lm.completedBy = personName;
-            lm.completedAt = new Date().toLocaleDateString("nl-NL") + " " + new Date().toLocaleTimeString("nl-NL", {hour: '2-digit', minute:'2-digit'});
-            saveToLocalStorage();
-            renderDashboard();
-            showToast(`"${lm.title}" gemarkeerd als voltooid door ${personName}!`);
-        }
-
-        // Wijzig de eigenaar van een leermiddel
-        function updateLeermiddelOwner(weekKey, onderdeelKey, lmId, newOwner) {
-            const lm = findLeermiddel(weekKey, onderdeelKey, lmId);
-            if (!lm) return;
-            lm.owner = newOwner || null;
-            saveToLocalStorage();
-            showToast(newOwner ? `Eigenaar gewijzigd naar ${newOwner}` : `Eigenaar gewist`);
-        }
-
-        // Wijzig de opmerking van een leermiddel
-        function updateLeermiddelOpmerking(weekKey, onderdeelKey, lmId, text) {
-            const lm = findLeermiddel(weekKey, onderdeelKey, lmId);
-            if (!lm) return;
-            lm.opmerking = text;
-            saveToLocalStorage();
         }
 
         // Bulk eigenaar toepassen voor het hele blok
@@ -1835,6 +1205,308 @@
             saveToLocalStorage();
             renderDashboard();
             showToast(`Eigenaar voor alle 10 weken ingesteld op: ${newOwner}`);
+        }
+
+        // ============================================================
+        //  Bibliotheek: flashcards & quizzen (aanmaken, bewerken, koppelen)
+        //  Elk item leeft als eigen rij in Supabase-tabel "library_items",
+        //  met een publieke lees-policy zodat de gedeelde link zonder
+        //  inloggen werkt. Eén-op-één: elk weekvakje bezit zijn eigen item.
+        // ============================================================
+
+        async function openWerkvormModal(weekKey, type) {
+            const onderdeel = getOnderdeel(weekKey, type);
+            if (!onderdeel) return;
+
+            pendingWerkvorm = { weekKey, type, itemId: onderdeel.itemId, mode: onderdeel.itemId ? "edit" : "create" };
+            pendingWerkvormHtml = "";
+
+            document.getElementById("werkvormModalTitle").textContent = `${type} ${pendingWerkvorm.mode === "edit" ? "bewerken" : "toevoegen"}`;
+            document.getElementById("werkvormModalSubtitle").textContent = `${appState.currentProgram} · ${appState.currentBlock} · ${weekKey}`;
+            document.getElementById("werkvormTitleInput").value = onderdeel.title || `${weekKey} - ${type}`;
+            document.getElementById("werkvormHtmlInput").value = "";
+            document.getElementById("werkvormFileInput").value = "";
+
+            document.getElementById("werkvormNoCloudNotice").classList.toggle("hidden", cloudConfigured());
+            document.getElementById("werkvormModal").classList.remove("hidden");
+
+            if (pendingWerkvorm.mode === "edit" && cloudConfigured()) {
+                try {
+                    const { data, error } = await CLOUD.client.from("library_items").select("title,data").eq("id", onderdeel.itemId).maybeSingle();
+                    if (error) throw error;
+                    if (data) {
+                        document.getElementById("werkvormTitleInput").value = data.title || onderdeel.title || type;
+                        const html = (data.data && typeof data.data.html === "string") ? data.data.html : "";
+                        pendingWerkvormHtml = html;
+                        document.getElementById("werkvormHtmlInput").value = html;
+                    }
+                } catch (e) {
+                    showToast("Kon bestaande inhoud niet laden.", true);
+                }
+            }
+        }
+
+        function closeWerkvormModal() {
+            document.getElementById("werkvormModal").classList.add("hidden");
+            pendingWerkvorm = null;
+            pendingWerkvormHtml = "";
+        }
+
+        // Leest een geüpload .html-bestand in, zet 'm zichtbaar/aanpasbaar in het tekstvak,
+        // en slaat meteen op — net als bij het plakken van JSON hoeft er geen aparte
+        // "Opslaan"-klik meer op te volgen.
+        function handleWerkvormFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const content = e.target.result;
+                document.getElementById("werkvormHtmlInput").value = content;
+                pendingWerkvormHtml = content;
+                persistWerkvormItem();
+            };
+            reader.onerror = () => showToast("Kon het bestand niet lezen.", true);
+            reader.readAsText(file);
+        }
+
+        // Slaat het huidige werkvorm-item op (nieuw of bestaand) en koppelt het aan het weekvakje.
+        // Wordt aangeroepen na het uploaden van een .html-bestand, en via de "Opslaan"-knop
+        // (voor rechtstreeks geplakte of handmatig aangepaste HTML).
+        async function persistWerkvormItem() {
+            if (!pendingWerkvorm) return;
+            if (!cloudConfigured()) {
+                showToast("Vereist een ingestelde database (zie README).", true);
+                return;
+            }
+
+            const title = document.getElementById("werkvormTitleInput").value.trim();
+            if (!title) {
+                showToast("Vul een titel in", true);
+                return;
+            }
+            const html = document.getElementById("werkvormHtmlInput").value;
+            if (!html || !html.trim()) {
+                showToast("Upload of plak eerst een HTML-bestand", true);
+                return;
+            }
+
+            const { weekKey, type } = pendingWerkvorm;
+            const tableType = WERKVORM_TABLE_TYPE[type];
+            const data = { html };
+            const isNew = pendingWerkvorm.mode === "create";
+            const id = pendingWerkvorm.itemId || generateId("lib");
+
+            try {
+                if (isNew) {
+                    const { error } = await CLOUD.client.from("library_items").insert({
+                        id, type: tableType, title, data,
+                        program: appState.currentProgram, block: appState.currentBlock, week: weekKey
+                    });
+                    if (error) throw error;
+                } else {
+                    const { error } = await CLOUD.client.from("library_items").update({
+                        title, data, updated_at: new Date().toISOString()
+                    }).eq("id", id);
+                    if (error) throw error;
+                }
+
+                const onderdeel = getOnderdeel(weekKey, type);
+                onderdeel.itemId = id;
+                onderdeel.title = title;
+                // Vanaf hier is het een bestaand item: een volgende opslag is een update, geen insert
+                pendingWerkvorm.itemId = id;
+                pendingWerkvorm.mode = "edit";
+                saveToLocalStorage();
+                renderDashboard();
+                closeWerkvormModal();
+                showToast(`${type} opgeslagen!`);
+            } catch (e) {
+                console.error("Opslaan van werkvorm mislukt:", e);
+                showToast("Opslaan mislukt — probeer het opnieuw.", true);
+            }
+        }
+
+        async function saveWerkvormItem() {
+            await persistWerkvormItem();
+        }
+
+        function removeWerkvormLink(weekKey, type) {
+            const onderdeel = getOnderdeel(weekKey, type);
+            if (!onderdeel || !onderdeel.itemId) return;
+            const itemId = onderdeel.itemId;
+
+            openConfirmModal(
+                `${type} verwijderen?`,
+                `Weet je zeker dat je <strong>${escapeAttr(onderdeel.title || type)}</strong> wilt verwijderen? De publieke link stopt daarna met werken.`,
+                async () => {
+                    if (cloudConfigured()) {
+                        try {
+                            const { error } = await CLOUD.client.from("library_items").delete().eq("id", itemId);
+                            if (error) throw error;
+                        } catch (e) {
+                            showToast("Verwijderen uit database mislukt.", true);
+                            closeConfirmModal();
+                            return;
+                        }
+                    }
+                    onderdeel.itemId = null;
+                    onderdeel.title = null;
+                    saveToLocalStorage();
+                    renderDashboard();
+                    closeConfirmModal();
+                    showToast(`${type} verwijderd.`);
+                }
+            );
+        }
+
+        async function copyWerkvormLink(itemId, type) {
+            const link = publicWerkvormLink(itemId, type);
+            try {
+                await navigator.clipboard.writeText(link);
+                showToast("Link gekopieerd!");
+            } catch (e) {
+                showToast(link);
+            }
+        }
+
+        async function openWerkvormPreview(itemId, type) {
+            pendingPreviewItemId = itemId;
+            const link = publicWerkvormLink(itemId, type);
+            document.getElementById("werkvormPreviewTitle").textContent = `Voorbeeld — ${type}`;
+            document.getElementById("werkvormPreviewBody").innerHTML = `<p class="text-xs text-slate-400 italic">Laden…</p>`;
+            document.getElementById("werkvormPreviewOpenLinkBtn").onclick = () => window.open(link, "_blank");
+            document.getElementById("werkvormPreviewCopyLinkBtn").onclick = () => copyWerkvormLink(itemId, type);
+            document.getElementById("werkvormPreviewModal").classList.remove("hidden");
+
+            if (!cloudConfigured()) {
+                document.getElementById("werkvormPreviewBody").innerHTML = `<p class="text-xs text-amber-700">Vereist een ingestelde database.</p>`;
+                return;
+            }
+
+            try {
+                const { data, error } = await CLOUD.client.from("library_items").select("title,data").eq("id", itemId).maybeSingle();
+                if (error || !data) throw error || new Error("niet gevonden");
+                document.getElementById("werkvormPreviewTitle").textContent = data.title || `Voorbeeld — ${type}`;
+                const html = (data.data && typeof data.data.html === "string") ? data.data.html : "";
+                document.getElementById("werkvormPreviewBody").innerHTML = html
+                    ? `<iframe srcdoc="${escapeAttr(html)}" class="w-full rounded-lg border border-slate-200" style="height:65vh" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"></iframe>`
+                    : `<p class="text-xs text-slate-400 italic">Geen inhoud.</p>`;
+            } catch (e) {
+                document.getElementById("werkvormPreviewBody").innerHTML = `<p class="text-xs text-red-600">Kon de inhoud niet laden.</p>`;
+            }
+        }
+
+        function closeWerkvormPreview() {
+            document.getElementById("werkvormPreviewModal").classList.add("hidden");
+            pendingPreviewItemId = null;
+        }
+
+        // ---- Bibliotheekoverzicht: alle flashcards/quizzen over alle opleidingen heen ----
+
+        async function openBibliotheekModal() {
+            document.getElementById("bibliotheekModal").classList.remove("hidden");
+            const list = document.getElementById("bibliotheekList");
+            list.innerHTML = `<p class="text-xs text-slate-400 italic">Laden…</p>`;
+
+            if (!cloudConfigured()) {
+                list.innerHTML = `<p class="text-xs text-amber-700 font-semibold">Vereist een ingestelde database (zie README) — zonder Supabase is er geen gedeelde bibliotheek.</p>`;
+                return;
+            }
+
+            try {
+                const { data, error } = await CLOUD.client
+                    .from("library_items")
+                    .select("id,type,title,program,block,week,updated_at")
+                    .order("updated_at", { ascending: false });
+                if (error) throw error;
+                renderBibliotheekList(data || []);
+            } catch (e) {
+                list.innerHTML = `<p class="text-xs text-red-600">Kon de bibliotheek niet laden.</p>`;
+            }
+        }
+
+        function renderBibliotheekList(rows) {
+            const list = document.getElementById("bibliotheekList");
+            if (rows.length === 0) {
+                list.innerHTML = `<p class="text-xs text-slate-400 italic text-center py-6">Nog niets aangemaakt.</p>`;
+                return;
+            }
+
+            list.innerHTML = rows.map(row => {
+                const type = row.type === "quiz" ? "Quiz" : "Flashcards";
+                const updated = row.updated_at ? new Date(row.updated_at).toLocaleDateString("nl-NL") : "";
+                return `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-white border border-slate-100 rounded-xl shadow-sm">
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-slate-800 truncate">${escapeAttr(row.title || type)}</p>
+                            <p class="text-[10px] text-slate-400">${type} · ${escapeAttr(row.program || '?')} · ${escapeAttr(row.block || '?')} · ${escapeAttr(row.week || '?')} · bijgewerkt ${updated}</p>
+                        </div>
+                        <div class="flex flex-wrap gap-1 shrink-0">
+                            <button onclick="openWerkvormPreview('${row.id}', '${type}')" class="text-[9px] font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-2 py-1 rounded transition">Voorbeeld</button>
+                            <button onclick="copyWerkvormLink('${row.id}', '${type}')" class="text-[9px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded transition">Kopieer link</button>
+                            <button onclick="goToWeekFromBibliotheek('${escapeAttr(row.program || '')}', '${escapeAttr(row.block || '')}', '${escapeAttr(row.week || '')}')" class="text-[9px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded transition">Ga naar week</button>
+                            <button onclick="deleteLibraryItemFromBibliotheek('${row.id}', '${escapeAttr(row.program || '')}', '${escapeAttr(row.block || '')}', '${escapeAttr(row.week || '')}', '${type}')" class="text-[9px] font-bold text-red-500 bg-red-50 hover:bg-red-100 px-2 py-1 rounded transition">Verwijderen</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function closeBibliotheekModal() {
+            document.getElementById("bibliotheekModal").classList.add("hidden");
+        }
+
+        function goToWeekFromBibliotheek(program, block, week) {
+            if (!program || !appState.programs[program]) {
+                showToast("Deze opleiding bestaat niet meer.", true);
+                return;
+            }
+            appState.currentProgram = program;
+            appState.currentBlock = appState.programs[program][block] ? block : Object.keys(appState.programs[program])[0];
+            appState.currentFilter = "all";
+            saveToLocalStorage();
+            closeBibliotheekModal();
+            renderProgramSelector();
+            renderBlockTabs();
+            renderTeamInfo();
+            renderDashboard();
+            setTimeout(() => {
+                const el = document.getElementById(`weekcard-${(week || "").replace(/\s+/g, "_")}`);
+                if (el) {
+                    el.scrollIntoView({ behavior: "smooth", block: "center" });
+                    el.classList.add("ring-2", "ring-indigo-400");
+                    setTimeout(() => el.classList.remove("ring-2", "ring-indigo-400"), 2000);
+                }
+            }, 100);
+        }
+
+        async function deleteLibraryItemFromBibliotheek(itemId, program, block, week, type) {
+            openConfirmModal(
+                "Item verwijderen?",
+                "Weet je zeker dat je dit item uit de bibliotheek wilt verwijderen? De publieke link stopt daarna met werken.",
+                async () => {
+                    try {
+                        const { error } = await CLOUD.client.from("library_items").delete().eq("id", itemId);
+                        if (error) throw error;
+                    } catch (e) {
+                        showToast("Verwijderen mislukt.", true);
+                        closeConfirmModal();
+                        return;
+                    }
+
+                    const onderdeel = program && appState.programs[program]?.[block]?.[week]?.onderdelen?.[type];
+                    if (onderdeel && onderdeel.itemId === itemId) {
+                        onderdeel.itemId = null;
+                        onderdeel.title = null;
+                        saveToLocalStorage();
+                        renderDashboard();
+                    }
+
+                    closeConfirmModal();
+                    showToast("Item verwijderd.");
+                    openBibliotheekModal();
+                }
+            );
         }
 
         // Modals Toggle Handlers
@@ -1975,60 +1647,6 @@
             renderGlobalTeamSettings();
         }
 
-        // Completion Selector Modal Handlers (Wie heeft dit voltooid?)
-        function openCompletionModal(linkedPeople) {
-            const buttonsContainer = document.getElementById("completionSelectorButtons");
-            buttonsContainer.innerHTML = "";
-
-            linkedPeople.forEach(person => {
-                const style = getAvatarStyle(person.name);
-                const init = getInitials(person.name);
-                
-                const btn = document.createElement("button");
-                btn.className = "w-full flex items-center gap-3 p-3 bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 rounded-xl transition text-left font-bold text-xs text-slate-700";
-                btn.onclick = () => selectCompleter(person.name);
-                btn.innerHTML = `
-                    <span class="w-6 h-6 rounded-full flex items-center justify-center text-[9px] ${style}">${init}</span>
-                    <span>${person.name}</span>
-                `;
-                buttonsContainer.appendChild(btn);
-            });
-
-            // Voeg een optie toe voor "Niet in deze lijst"
-            const systemBtn = document.createElement("button");
-            systemBtn.className = "w-full flex items-center gap-3 p-3 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl transition text-left font-bold text-xs text-slate-500 italic";
-            systemBtn.onclick = () => selectCompleter("Onbekende Docent");
-            systemBtn.innerHTML = `
-                <span class="w-6 h-6 rounded-full flex items-center justify-center text-[9px] bg-slate-300 text-slate-600 font-extrabold">?</span>
-                <span>Iemand anders (Externe)</span>
-            `;
-            buttonsContainer.appendChild(systemBtn);
-
-            document.getElementById("completionModal").classList.remove("hidden");
-        }
-
-        function selectCompleter(name) {
-            if (!pendingCompletion) return;
-            const { weekKey, onderdeelKey, leermiddelId, isWeek, kind } = pendingCompletion;
-
-            if (isWeek) {
-                setWeekStatusWithCompleter(weekKey, "gerealiseerd", name);
-            } else if (kind === "leermiddel") {
-                finalizeLeermiddelCompletion(weekKey, onderdeelKey, leermiddelId, name);
-            } else {
-                finalizeOnderdeelCompletion(weekKey, onderdeelKey, name);
-            }
-
-            cancelCompletion();
-        }
-
-        function cancelCompletion() {
-            document.getElementById("completionModal").classList.add("hidden");
-            pendingCompletion = null;
-            // Herstel eventuele checkbox die al visueel aangevinkt stond vóór het annuleren
-            renderWeeks();
-        }
-
         // Opleiding Toevoegen
         function createNewProgram() {
             const rawId = document.getElementById("newProgramId").value.trim();
@@ -2147,9 +1765,21 @@
             }, 3000);
         }
 
-        // Exporteren van Data
-        function exportData() {
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
+        // Exporteren van Data (inclusief alle bibliotheekitems, als back-up)
+        async function exportData() {
+            const exportObj = { ...appState };
+
+            if (cloudConfigured()) {
+                try {
+                    const { data, error } = await CLOUD.client.from("library_items").select("*");
+                    if (error) throw error;
+                    exportObj.library = data || [];
+                } catch (e) {
+                    showToast("Kon de bibliotheek niet meenemen in de export.", true);
+                }
+            }
+
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportObj, null, 2));
             const downloadAnchor = document.createElement('a');
             downloadAnchor.setAttribute("href", dataStr);
             downloadAnchor.setAttribute("download", `Contentplanning_${appState.currentProgram}_${new Date().toISOString().slice(0,10)}.json`);
@@ -2169,17 +1799,30 @@
             if (!file) return;
 
             const reader = new FileReader();
-            reader.onload = function(e) {
+            reader.onload = async function(e) {
                 try {
                     const importedState = JSON.parse(e.target.result);
-                    if (importedState && importedState.programs) {
-                        appState = upgradeSavedData(importedState);
-                        saveToLocalStorage();
-                        initApp();
-                        showToast("Planning succesvol geïmporteerd!");
-                    } else {
+                    if (!importedState || !importedState.programs) {
                         showToast("Ongeldig bestandsformaat.", true);
+                        return;
                     }
+
+                    const libraryRows = Array.isArray(importedState.library) ? importedState.library : [];
+                    delete importedState.library;
+
+                    if (libraryRows.length > 0 && cloudConfigured()) {
+                        try {
+                            const { error } = await CLOUD.client.from("library_items").upsert(libraryRows);
+                            if (error) throw error;
+                        } catch (err) {
+                            showToast("Bibliotheekitems uit het bestand konden niet worden teruggezet.", true);
+                        }
+                    }
+
+                    appState = upgradeSavedData(importedState);
+                    saveToLocalStorage();
+                    initApp();
+                    showToast("Planning succesvol geïmporteerd!");
                 } catch (error) {
                     showToast("Fout bij het lezen van bestand.", true);
                 }
