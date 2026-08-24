@@ -130,6 +130,10 @@
                 <button id="logoutBtn" onclick="signOut()" class="hidden items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
                     Uitloggen
                 </button>
+                <button onclick="openTeamModal()" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                    Team
+                </button>
                 <button onclick="openBibliotheekModal()" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
                     Bibliotheek
@@ -187,6 +191,15 @@
                     </div>
                 </div>
             </div>
+        </div>
+
+        <!-- Zelf aanmelden: alleen zichtbaar zolang de ingelogde gebruiker nog niet in het team staat -->
+        <div id="selfJoinBanner" class="hidden mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 p-4">
+            <div>
+                <p class="text-sm font-bold text-slate-900">Je staat nog niet in de teamlijst</p>
+                <p class="text-xs text-slate-600 mt-0.5" id="selfJoinText">Voeg jezelf toe om weken op je naam te kunnen zetten.</p>
+            </div>
+            <button onclick="joinTeam()" class="btn-primary px-4 py-2 text-xs font-bold rounded-xl transition shrink-0">Voeg mij toe</button>
         </div>
 
         <!-- Dashboard Stats, Bulk Acties & Teambeheer -->
@@ -366,9 +379,11 @@
             <!-- Nieuw teamlid toevoegen -->
             <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 mb-4">
                 <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Nieuw Teamlid Toevoegen</h4>
-                <div class="flex gap-2">
+                <p class="text-[11px] text-slate-500 mb-2">Collega's kunnen zichzelf toevoegen met de knop bovenaan de planner, zodra ze zijn ingelogd. Hier kun je iemand ook met de hand toevoegen — vul dan bij voorkeur het schoolmailadres in, dan herkent de planner hem zodra hij zelf inlogt.</p>
+                <div class="flex flex-col sm:flex-row gap-2">
                     <input type="text" id="newPersonName" placeholder="Naam docent / ontwikkelaar" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-xs font-semibold">
-                    <button onclick="addNewPerson()" class="btn-primary px-4 py-2 text-xs font-semibold rounded-xl transition">Voeg toe</button>
+                    <input type="email" id="newPersonEmail" placeholder="naam@maascollege.nl (optioneel)" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-xs font-semibold">
+                    <button onclick="addNewPerson()" class="btn-primary px-4 py-2 text-xs font-semibold rounded-xl transition shrink-0">Voeg toe</button>
                 </div>
             </div>
 
@@ -832,12 +847,14 @@
             return name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
         }
 
-        // Genereert standaard week data. Een week bevat alleen nog wie hem bezit —
+        // Genereert standaard week data. Een week bevat alleen nog wie hem bezitten —
         // welke werkvormen erin zitten komt live uit de bibliotheek (zie refreshLibrary).
+        // `owners` is een lijst met persoon-id's: een week kan door meerdere collega's
+        // samen worden opgepakt, en begint leeg tot iemand zich eraan verbindt.
         function generateEmptyBlock() {
             const blockData = {};
             for (let i = 1; i <= 10; i++) {
-                blockData[`Wk ${i}`] = { owner: "Vincent" };
+                blockData[`Wk ${i}`] = { owners: [] };
             }
             return blockData;
         }
@@ -863,9 +880,19 @@
             // Zorg dat de people array bestaat
             if (!savedState.people) {
                 savedState.people = [
-                    { id: "p1", name: "Vincent", programs: ["SW"] }
+                    { id: "p1", name: "Vincent", email: null, programs: ["SW"] }
                 ];
             }
+
+            // Personen van vóór de zelf-aanmeldknop hebben nog geen e-mailveld. Expliciet
+            // op null zetten in plaats van weglaten: dat is het verschil tussen "nog niet
+            // gekoppeld aan een account" en "veld bestaat niet", en de eerste kan iemand
+            // later zelf claimen door in te loggen en zich toe te voegen.
+            savedState.people.forEach(person => {
+                if (typeof person.email !== "string" || !person.email.trim()) person.email = null;
+                else person.email = person.email.trim().toLowerCase();
+                if (!Array.isArray(person.programs)) person.programs = [];
+            });
 
             // Loop door alle week planningen
             Object.keys(savedState.programs).forEach(progKey => {
@@ -877,17 +904,27 @@
                         delete week.onderdelen;
                         delete week.extraOnderdelen;
 
-                        // Garandeer dat week eigenaar bestaat in teamlijst, zo niet voeg toe
-                        if (week.owner) {
-                            const ownerExists = savedState.people.some(p => p.name.toLowerCase() === week.owner.toLowerCase());
-                            if (!ownerExists && week.owner.trim() !== "") {
-                                savedState.people.push({
-                                    id: "p_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5),
-                                    name: week.owner,
-                                    programs: [progKey]
-                                });
+                        // Van één eigenaar-op-naam naar een lijst persoon-id's. Namen zijn
+                        // een broze sleutel (hernoemen brak de koppeling); id's niet. Staat
+                        // de oude eigenaar nog niet in het team, dan komt hij er alsnog bij.
+                        if (!Array.isArray(week.owners)) {
+                            week.owners = [];
+                            const legacyOwner = typeof week.owner === "string" ? week.owner.trim() : "";
+                            if (legacyOwner) {
+                                let person = savedState.people.find(p => p.name.toLowerCase() === legacyOwner.toLowerCase());
+                                if (!person) {
+                                    person = {
+                                        id: "p_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5),
+                                        name: legacyOwner,
+                                        email: null,
+                                        programs: [progKey]
+                                    };
+                                    savedState.people.push(person);
+                                }
+                                week.owners = [person.id];
                             }
                         }
+                        delete week.owner;
                     });
                 });
             });
@@ -941,6 +978,7 @@
             renderBlockTabs();
             renderDashboard();
             renderTeamInfo();
+            renderSelfJoinBanner();
             // Losstaand van de planning: de werkvormen komen uit library_items.
             refreshLibrary();
         }
@@ -1041,7 +1079,7 @@
             // Voeg optie toe om uit alle teamleden te kiezen
             appState.people.forEach(person => {
                 const opt = document.createElement("option");
-                opt.value = person.name;
+                opt.value = person.id;
                 opt.textContent = person.name + (person.programs.includes(appState.currentProgram) ? " (Gekoppeld)" : "");
                 bulkSelect.appendChild(opt);
             });
@@ -1131,6 +1169,51 @@
             `;
         }
 
+        /**
+         * De eigenaren van één week: een badge per persoon met een kruisje om
+         * hem eraf te halen, een knop om jezelf in één klik toe te voegen, en
+         * een lijstje om een collega toe te voegen. Meerdere mensen op dezelfde
+         * week is het normale geval — weken worden vaak samen opgepakt.
+         */
+        function weekOwnersHTML(weekKey, weekInfo) {
+            const ownerIds = Array.isArray(weekInfo.owners) ? weekInfo.owners : [];
+            const owners = ownerIds.map(personById).filter(Boolean);
+            const me = currentPerson();
+            const ikBenEigenaar = me && ownerIds.includes(me.id);
+
+            const badges = owners.map(person => `
+                <span class="inline-flex items-center gap-1 pl-1 pr-1.5 py-0.5 rounded-full bg-slate-100 border border-slate-200">
+                    <span class="w-4 h-4 rounded-full flex items-center justify-center text-[7px] font-bold ${getAvatarStyle(person.name)}">${escapeAttr(getInitials(person.name))}</span>
+                    <span class="text-[11px] font-semibold text-slate-700">${escapeAttr(person.name)}</span>
+                    <button onclick="removeWeekOwner('${weekKey}', '${person.id}')" title="Haal ${escapeAttr(person.name)} van deze week" class="text-slate-400 hover:text-red-500 text-[11px] font-bold leading-none px-0.5">&times;</button>
+                </span>
+            `).join("");
+
+            const leeg = owners.length === 0
+                ? `<span class="text-[11px] text-slate-400 italic">Nog niemand</span>`
+                : "";
+
+            const ikKnop = (me && !ikBenEigenaar)
+                ? `<button onclick="addWeekOwner('${weekKey}', '${me.id}')" class="text-[11px] font-bold text-indigo-600 hover:bg-indigo-100 border border-dashed border-indigo-200 rounded-full px-2 py-0.5 transition">+ Ik</button>`
+                : "";
+
+            const kandidaten = appState.people.filter(p => !ownerIds.includes(p.id) && !(me && p.id === me.id));
+            const anderKnop = kandidaten.length > 0
+                ? `<select onchange="addWeekOwner('${weekKey}', this.value); this.selectedIndex = 0;"
+                        class="text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-full px-2 py-0.5 focus:outline-none transition">
+                        <option value="">+ Collega</option>
+                        ${kandidaten.map(p => `<option value="${p.id}">${escapeAttr(p.name)}</option>`).join("")}
+                    </select>`
+                : "";
+
+            return `
+                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                    <span class="text-xs text-slate-400 font-medium">Eigenaars:</span>
+                    ${badges}${leeg}${ikKnop}${anderKnop}
+                </div>
+            `;
+        }
+
         function renderWeeks() {
             const container = document.getElementById("weeksContainer");
             container.innerHTML = "";
@@ -1154,16 +1237,9 @@
                 // Week Header
                 let headerHTML = `
                     <div class="flex items-start justify-between border-b border-slate-100 pb-3 mb-4">
-                        <div>
+                        <div class="min-w-0">
                             <h3 class="text-lg font-bold text-slate-900">${weekKey}</h3>
-                            <div class="flex items-center gap-1.5 mt-0.5">
-                                <span class="text-xs text-slate-400 font-medium">Week-eigenaar:</span>
-                                <select onchange="updateWeekOwner('${weekKey}', this.value)"
-                                    class="text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded px-1 py-0.5 focus:outline-none transition w-32">
-                                    ${appState.people.map(p => `<option value="${p.name}" ${weekInfo.owner === p.name ? 'selected' : ''}>${p.name}</option>`).join('')}
-                                    ${!appState.people.some(p => p.name === weekInfo.owner) ? `<option value="${weekInfo.owner}" selected>${weekInfo.owner}</option>` : ''}
-                                </select>
-                            </div>
+                            ${weekOwnersHTML(weekKey, weekInfo)}
                         </div>
                         <div class="text-right">
                             <span class="text-xs font-bold ${wkCount > 0 ? 'text-emerald-700 bg-emerald-50' : 'text-slate-500 bg-slate-100'} px-2 py-1 rounded-md" id="count-${weekKey}">${wkCount} ${wkCount === 1 ? 'werkvorm' : 'werkvormen'}</span>
@@ -1183,6 +1259,84 @@
                         <button onclick="setFilter('all')" class="mt-4 text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg hover:bg-indigo-100 transition">Toon alle weken</button>
                     </div>
                 `;
+            }
+        }
+
+        // ============================================================
+        //  Wie ben ik? — koppelt de Google-login aan de teamlijst
+        // ------------------------------------------------------------
+        //  Personen worden herkend op e-mailadres, niet op naam: namen zijn
+        //  niet uniek en veranderen, een schoolaccount niet. Wie hier eerder
+        //  met de hand is ingetypt heeft nog geen e-mailadres; zo iemand wordt
+        //  bij het aanmelden op naam herkend en alsnog aan het account
+        //  gekoppeld, in plaats van dat er een dubbele naam bij komt.
+        // ============================================================
+
+        function currentUserEmail() {
+            return (CLOUD.user?.email || "").trim().toLowerCase();
+        }
+
+        /** De naam zoals Google die kent, met het deel vóór de @ als terugval. */
+        function currentUserName() {
+            const meta = CLOUD.user?.user_metadata || {};
+            const fromGoogle = (meta.full_name || meta.name || "").trim();
+            if (fromGoogle) return fromGoogle;
+            const email = currentUserEmail();
+            return email ? email.split("@")[0] : "";
+        }
+
+        function personById(id) {
+            return appState.people.find(p => p.id === id) || null;
+        }
+
+        function currentPerson() {
+            const email = currentUserEmail();
+            if (!email) return null;
+            return appState.people.find(p => (p.email || "").toLowerCase() === email) || null;
+        }
+
+        /** Voegt de ingelogde gebruiker toe aan het team, of claimt een eerder handmatig ingetypte naam. */
+        function joinTeam() {
+            const email = currentUserEmail();
+            if (!email) {
+                showToast("Log eerst in met je Maas College-account.", true);
+                return;
+            }
+            if (currentPerson()) return;
+
+            const name = currentUserName();
+            const byName = appState.people.find(p => !p.email && p.name.trim().toLowerCase() === name.trim().toLowerCase());
+
+            if (byName) {
+                // Bestond al als losse naam — koppel hem aan dit account i.p.v. een dubbele aanmaken.
+                byName.email = email;
+                if (!byName.programs.includes(appState.currentProgram)) byName.programs.push(appState.currentProgram);
+            } else {
+                appState.people.push({
+                    id: "p_" + Date.now() + "_" + Math.random().toString(36).substr(2, 5),
+                    name,
+                    email,
+                    programs: [appState.currentProgram]
+                });
+            }
+
+            saveToLocalStorage();
+            renderTeamInfo();
+            renderDashboard();
+            renderSelfJoinBanner();
+            showToast(`${name} is toegevoegd aan het team!`);
+        }
+
+        function renderSelfJoinBanner() {
+            const banner = document.getElementById("selfJoinBanner");
+            if (!banner) return;
+            const me = currentPerson();
+            const show = Boolean(currentUserEmail()) && !me;
+            banner.classList.toggle("hidden", !show);
+            banner.classList.toggle("flex", show);
+            if (show) {
+                document.getElementById("selfJoinText").textContent =
+                    `Voeg ${currentUserName()} toe om weken op je naam te kunnen zetten.`;
             }
         }
 
@@ -1221,31 +1375,65 @@
             renderDashboard();
         }
 
-        // Wijzig de eigenaar van een specifieke week
-        function updateWeekOwner(weekKey, newOwner) {
-            appState.programs[appState.currentProgram][appState.currentBlock][weekKey].owner = newOwner;
-            saveToLocalStorage();
-            showToast(`Eigenaar van ${weekKey} gewijzigd naar ${newOwner}`);
+        function weekRecord(weekKey) {
+            const week = appState.programs[appState.currentProgram]?.[appState.currentBlock]?.[weekKey];
+            if (!week) return null;
+            if (!Array.isArray(week.owners)) week.owners = [];
+            return week;
         }
 
-        // Bulk eigenaar toepassen voor het hele blok
+        function addWeekOwner(weekKey, personId) {
+            if (!personId) return;
+            const week = weekRecord(weekKey);
+            const person = personById(personId);
+            if (!week || !person || week.owners.includes(personId)) return;
+
+            week.owners.push(personId);
+            // Meedoen aan een week van deze opleiding betekent eraan gekoppeld zijn.
+            if (!person.programs.includes(appState.currentProgram)) person.programs.push(appState.currentProgram);
+
+            saveToLocalStorage();
+            renderTeamInfo();
+            renderDashboard();
+            showToast(`${person.name} is nu eigenaar van ${weekKey}.`);
+        }
+
+        function removeWeekOwner(weekKey, personId) {
+            const week = weekRecord(weekKey);
+            if (!week) return;
+            const person = personById(personId);
+            week.owners = week.owners.filter(id => id !== personId);
+
+            saveToLocalStorage();
+            renderDashboard();
+            showToast(`${person ? person.name : "Eigenaar"} is van ${weekKey} gehaald.`);
+        }
+
+        // Voegt iemand toe als eigenaar van alle 10 weken. Bewust toevoegen en niet
+        // vervangen: sinds een week meerdere eigenaren kan hebben, zou vervangen het
+        // werk van collega's ongevraagd wissen.
         function applyBulkOwner() {
             const select = document.getElementById("bulkOwnerSelect");
-            const newOwner = select.value;
-            
-            if (!newOwner || newOwner.startsWith("Geen")) {
+            const personId = select.value;
+            const person = personById(personId);
+
+            if (!person) {
                 showToast("Voeg a.u.b. eerst een teamlid toe.", true);
                 return;
             }
 
             const blockData = appState.programs[appState.currentProgram][appState.currentBlock];
             Object.keys(blockData).forEach(weekKey => {
-                blockData[weekKey].owner = newOwner;
+                const week = blockData[weekKey];
+                if (!Array.isArray(week.owners)) week.owners = [];
+                if (!week.owners.includes(personId)) week.owners.push(personId);
             });
+            if (!person.programs.includes(appState.currentProgram)) person.programs.push(appState.currentProgram);
 
             saveToLocalStorage();
+            renderTeamInfo();
             renderDashboard();
-            showToast(`Eigenaar voor alle 10 weken ingesteld op: ${newOwner}`);
+            showToast(`${person.name} is eigenaar van alle 10 weken.`);
         }
 
         // ============================================================
@@ -1648,6 +1836,7 @@
                         <div class="flex items-center gap-2">
                             <span class="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-extrabold ${style}">${init}</span>
                             <span class="font-bold text-xs text-slate-800">${person.name}</span>
+                            ${person.email ? `<span class="text-[10px] text-slate-400">${escapeAttr(person.email)}</span>` : `<span class="text-[10px] text-amber-600" title="Zonder e-mailadres kan deze persoon zichzelf niet herkennen bij het inloggen">geen e-mailadres</span>`}
                         </div>
                         <button onclick="removePerson('${person.id}')" class="text-red-500 hover:text-red-700 text-xs font-semibold" title="Verwijder uit team">
                             Verwijderen
@@ -1681,16 +1870,29 @@
                 return;
             }
 
+            const emailInput = document.getElementById("newPersonEmail");
+            const email = (emailInput?.value || "").trim().toLowerCase();
+            if (email && appState.people.some(p => (p.email || "").toLowerCase() === email)) {
+                showToast("Dit e-mailadres staat al in het team.", true);
+                return;
+            }
+
             const newId = "p_" + Date.now();
             appState.people.push({
                 id: newId,
                 name: name,
+                // Zonder e-mailadres kan deze persoon zichzelf later nog claimen via
+                // "Voeg mij toe" — dan wordt deze regel aan zijn account gekoppeld.
+                email: email || null,
                 programs: [appState.currentProgram] // Koppel direct aan huidige opleiding
             });
 
             input.value = "";
+            if (emailInput) emailInput.value = "";
             saveToLocalStorage();
             renderGlobalTeamSettings();
+            renderTeamInfo();
+            renderSelfJoinBanner();
             showToast(`${name} is toegevoegd aan het team!`);
         }
 
@@ -1700,11 +1902,22 @@
 
             openConfirmModal(
                 "Persoon verwijderen?",
-                `Weet je zeker dat je <strong>${person.name}</strong> wilt verwijderen? Dit herstelt lopende toewijzingen naar een standaard eigenaar.`,
+                `Weet je zeker dat je <strong>${person.name}</strong> wilt verwijderen? Hij wordt dan ook van alle weken afgehaald waar hij eigenaar van is.`,
                 () => {
                     appState.people = appState.people.filter(p => p.id !== personId);
+                    // Anders blijven weken verwijzen naar iemand die niet meer bestaat.
+                    Object.values(appState.programs).forEach(program => {
+                        Object.values(program).forEach(block => {
+                            Object.values(block).forEach(week => {
+                                if (Array.isArray(week.owners)) week.owners = week.owners.filter(id => id !== personId);
+                            });
+                        });
+                    });
                     saveToLocalStorage();
                     renderGlobalTeamSettings();
+                    renderTeamInfo();
+                    renderDashboard();
+                    renderSelfJoinBanner();
                     showToast("Persoon succesvol verwijderd!");
                     closeConfirmModal();
                 }
