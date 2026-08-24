@@ -44,6 +44,10 @@ create policy "maascollege kan wijzigen"
 --  in te loggen. Daarom mag IEDEREEN deze tabel lezen (select), maar
 --  alleen @maascollege.nl mag items aanmaken/wijzigen/verwijderen.
 -- ============================================================
+--  `type` bepaalt welke publieke speelpagina het item toont (quiz.html,
+--  flashcards.html, ...). Komt er later een werkvorm bij, breid dan deze lijst
+--  uit -- zie de migratie onderaan dit bestand -- en voeg hem toe aan
+--  WERKVORM_TYPES in index.html plus een eigen speelpagina.
 create table if not exists public.library_items (
   id          text primary key,
   type        text not null check (type in ('flashcards','quiz')),
@@ -80,3 +84,18 @@ create policy "maascollege kan wijzigen"
 create policy "maascollege kan verwijderen"
   on public.library_items for delete
   using ( (auth.jwt() ->> 'email') ilike '%@maascollege.nl' );
+
+-- ============================================================
+--  Migratie: een nieuwe werkvorm toestaan
+-- ------------------------------------------------------------
+--  Draai dit in de SQL Editor zodra er een werkvorm bijkomt. Vervang
+--  'nieuwe-werkvorm' door de type-sleutel die je ook in index.html
+--  (WERKVORM_TYPES) en in de webapp gebruikt.
+--
+--    alter table public.library_items drop constraint library_items_type_check;
+--    alter table public.library_items add constraint library_items_type_check
+--      check (type in ('flashcards','quiz','nieuwe-werkvorm'));
+--
+--  Meerdere items van hetzelfde type in dezelfde week hoeven niets: `id` is de
+--  enige sleutel, dus een week kan er zoveel bevatten als nodig.
+-- ============================================================

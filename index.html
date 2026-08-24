@@ -182,7 +182,7 @@
                         <!-- Totaaltelling van alle 4 de blokken samen -->
                         <div class="bg-indigo-50 text-indigo-700 text-xs font-bold px-3.5 py-2 rounded-xl border border-indigo-100 flex items-center gap-2 shadow-sm" id="grandTotalTally" title="Totale voortgang over alle 4 de blokken (40 weken)">
                             <span class="inline-block w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
-                            <span>Opleiding Totaal: <span id="grandTotalText" class="font-extrabold">0/0 (0%)</span></span>
+                            <span>Opleiding Totaal: <span id="grandTotalText" class="font-extrabold">0 in alle blokken</span></span>
                         </div>
                     </div>
                 </div>
@@ -212,16 +212,14 @@
                 <div>
                     <div class="flex justify-between items-center mb-2">
                         <div>
-                            <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Totale Voortgang Blok</span>
+                            <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Werkvormen in dit blok</span>
                             <div class="flex items-baseline gap-2 mt-1">
-                                <span class="text-3xl font-extrabold text-slate-900" id="blockProgressPercentage">0%</span>
-                                <span class="text-xs text-slate-500" id="blockProgressFraction">0 van de 0 afgerond</span>
+                                <span class="text-3xl font-extrabold text-slate-900" id="blockWerkvormCount">0</span>
+                                <span class="text-xs text-slate-500" id="blockWerkvormLabel">werkvormen in dit blok</span>
                             </div>
                         </div>
                     </div>
-                    <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden mb-4">
-                        <div id="blockProgressBar" class="progress-bar-brand h-full rounded-full transition-all duration-500" style="width: 0%"></div>
-                    </div>
+                    <p class="text-[11px] text-slate-400 mb-4">Een week kan zoveel quizzen, flashcards of andere werkvormen bevatten als nodig — ook meerdere van hetzelfde soort.</p>
                 </div>
                 
                 <!-- Snelkoppeling eigenaar bulk -->
@@ -262,13 +260,13 @@
         <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
             <div class="flex items-center gap-4 text-xs font-semibold">
                 <span class="text-slate-400 uppercase tracking-wider">Legenda:</span>
-                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-slate-200 border border-slate-300 block"></span> Nog niet gekoppeld</span>
-                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-emerald-100 border border-emerald-300 block"></span> Gekoppeld</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-slate-200 border border-slate-300 block"></span> Week zonder werkvormen</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-emerald-100 border border-emerald-300 block"></span> Gepubliceerde werkvorm</span>
             </div>
 
             <div class="flex gap-2">
                 <button id="filter-all" onclick="setFilter('all')" class="px-3 py-1 text-xs font-semibold rounded-lg bg-indigo-100 text-indigo-700">Alles tonen</button>
-                <button id="filter-todo" onclick="setFilter('todo')" class="px-3 py-1 text-xs font-semibold rounded-lg bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition">Alleen nog niet compleet</button>
+                <button id="filter-todo" onclick="setFilter('todo')" class="px-3 py-1 text-xs font-semibold rounded-lg bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition">Alleen lege weken</button>
             </div>
         </div>
 
@@ -419,6 +417,13 @@
             </div>
 
             <div class="space-y-4">
+                <div id="werkvormTypeChooser">
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">Soort werkvorm</label>
+                    <div class="grid grid-cols-2 gap-2" id="werkvormTypeOptions">
+                        <!-- Dynamisch gevuld uit WERKVORM_TYPES -->
+                    </div>
+                </div>
+
                 <div>
                     <label class="block text-xs font-semibold text-slate-500 mb-1">Titel</label>
                     <input type="text" id="werkvormTitleInput" placeholder="Bijv. 'Wk 3 - Hoorcollege begrippen'" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm font-semibold">
@@ -478,13 +483,43 @@
 
     <!-- Javascript - Logica -->
     <script>
-        // Vaste palette van onderdeel-types: elke week heeft precies deze twee vakjes,
-        // die elk linken naar één eigen, publiek deelbaar digitaal leermiddel.
-        const ONDERDEEL_TYPES = ["Flashcards", "Quiz"];
+        // ============================================================
+        //  Werkvorm-types
+        // ------------------------------------------------------------
+        //  De sleutel is exact de waarde in de kolom `type` van
+        //  library_items — dezelfde waarde die de Notebook Gemini
+        //  Productie-webapp wegschrijft als hij automatisch publiceert.
+        //  Een week kan er onbeperkt veel van hebben, in elke mix.
+        //
+        //  Een nieuwe werkvorm toevoegen kost twee dingen: één regel
+        //  hieronder, en een eigen publieke speelpagina naast
+        //  quiz.html/flashcards.html (die leest `data.html` van het item).
+        //  Vergeet dan niet de type-check in supabase-schema.sql mee uit
+        //  te breiden, anders weigert de database de nieuwe waarde.
+        // ============================================================
+        const WERKVORM_TYPES = {
+            flashcards: {
+                label: "Flashcards",
+                path: "flashcards",
+                icon: `<svg class="w-4 h-4 text-indigo-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h2m0-14h6m-6 0v14m6-14h2a2 2 0 012 2v10a2 2 0 01-2 2h-2m0-14v14"></path></svg>`
+            },
+            quiz: {
+                label: "Quiz",
+                path: "quiz",
+                icon: `<svg class="w-4 h-4 text-indigo-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`
+            }
+        };
 
-        // Tabelnaam per type in Supabase, en het pad van de publieke, inlogvrije speelpagina
-        const WERKVORM_TABLE_TYPE = { "Flashcards": "flashcards", "Quiz": "quiz" };
-        const WERKVORM_PUBLIC_PATH = { "Flashcards": "flashcards", "Quiz": "quiz" };
+        const WERKVORM_TYPE_KEYS = Object.keys(WERKVORM_TYPES);
+
+        /** Onbekende types (bijv. van een nieuwere versie) blijven zo gewoon zichtbaar in plaats van te verdwijnen. */
+        function werkvormLabel(type) {
+            return WERKVORM_TYPES[type]?.label || type || "Werkvorm";
+        }
+
+        function werkvormIcon(type) {
+            return WERKVORM_TYPES[type]?.icon || "";
+        }
 
         function generateId(prefix) {
             return prefix + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).substr(2, 6);
@@ -507,7 +542,76 @@
             currentFilter: "all"
         };
 
-        // Tijdelijke werk-state van de open Flashcards/Quiz-modal (niet opgeslagen)
+        // ============================================================
+        //  Bibliotheek-cache
+        // ------------------------------------------------------------
+        //  De werkvormen van een week worden NIET in de planning bewaard
+        //  maar live afgelezen uit library_items, gegroepeerd op
+        //  blok + week. Daardoor verschijnt alles wat de Notebook Gemini
+        //  Productie-webapp publiceert vanzelf in de juiste weekkaart,
+        //  zonder dat iemand het handmatig hoeft te koppelen — en kan een
+        //  week net zo goed drie quizzen als nul werkvormen hebben.
+        //  De planning zelf gaat nog maar over één ding: wie de eigenaar
+        //  van een week is.
+        // ============================================================
+        let libraryByWeek = {};      // "Blok 1|Wk 3" -> [item, ...]
+        let libraryLoading = false;
+        let libraryError = null;
+
+        function weekBucketKey(block, week) {
+            return `${block || ""}|${week || ""}`;
+        }
+
+        function werkvormenForWeek(block, week) {
+            return libraryByWeek[weekBucketKey(block, week)] || [];
+        }
+
+        function werkvormCountForBlock(block) {
+            const blockData = appState.programs[appState.currentProgram]?.[block] || {};
+            return Object.keys(blockData).reduce((total, weekKey) => total + werkvormenForWeek(block, weekKey).length, 0);
+        }
+
+        /**
+         * Haalt alle werkvormen van de huidige opleiding op en groepeert ze per
+         * blok+week. Wordt aangeroepen na het laden van de planning, bij het
+         * wisselen van opleiding, en na elke wijziging — zodat de weekkaarten
+         * altijd tonen wat er écht in de bibliotheek staat.
+         */
+        async function refreshLibrary(rerender = true) {
+            if (!cloudConfigured()) {
+                libraryByWeek = {};
+                libraryError = null;
+                if (rerender) renderDashboard();
+                return;
+            }
+
+            libraryLoading = true;
+            libraryError = null;
+            try {
+                const { data, error } = await CLOUD.client
+                    .from("library_items")
+                    .select("id,type,title,program,block,week,updated_at")
+                    .eq("program", appState.currentProgram)
+                    .order("updated_at", { ascending: true });
+                if (error) throw error;
+
+                const grouped = {};
+                (data || []).forEach(item => {
+                    const key = weekBucketKey(item.block, item.week);
+                    (grouped[key] = grouped[key] || []).push(item);
+                });
+                libraryByWeek = grouped;
+            } catch (e) {
+                console.error("Laden van de bibliotheek mislukt:", e);
+                libraryError = "Kon de werkvormen niet laden.";
+                libraryByWeek = {};
+            } finally {
+                libraryLoading = false;
+                if (rerender) renderDashboard();
+            }
+        }
+
+        // Tijdelijke werk-state van de open werkvorm-modal (niet opgeslagen)
         let pendingWerkvorm = null; // { weekKey, type, itemId, mode: 'create'|'edit' }
         let pendingWerkvormHtml = ""; // ingelezen/geplakte HTML-inhoud van het huidige item
         let pendingPreviewItemId = null;
@@ -728,25 +832,12 @@
             return name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
         }
 
-        // Genereert standaard week data
-        // Standaard, lege staat van één werkvorm-vakje (Flashcards of Quiz): nog geen
-        // leermiddel gekoppeld. "title" is puur een lokaal gecachet kopie van de titel
-        // van het gekoppelde item, voor weergave zonder extra netwerkverkeer.
-        function emptyOnderdeelData() {
-            return { itemId: null, title: null };
-        }
-
+        // Genereert standaard week data. Een week bevat alleen nog wie hem bezit —
+        // welke werkvormen erin zitten komt live uit de bibliotheek (zie refreshLibrary).
         function generateEmptyBlock() {
             const blockData = {};
             for (let i = 1; i <= 10; i++) {
-                const weekKey = `Wk ${i}`;
-                blockData[weekKey] = {
-                    owner: "Vincent",
-                    onderdelen: {}
-                };
-                ONDERDEEL_TYPES.forEach(type => {
-                    blockData[weekKey].onderdelen[type] = emptyOnderdeelData();
-                });
+                blockData[`Wk ${i}`] = { owner: "Vincent" };
             }
             return blockData;
         }
@@ -760,8 +851,11 @@
         }
 
         // Converteert oude/opgeslagen datastructuren geruisloos naar de huidige, simpele vorm:
-        // elke week krijgt precies de vakjes uit ONDERDEEL_TYPES, elk met alleen een itemId+title.
-        // Oudere velden (status, eigenaar, leermiddelen, extraOnderdelen, …) worden losgelaten.
+        // een week bewaart alleen nog zijn eigenaar. De vroegere vaste vakjes
+        // (`onderdelen`, met precies één Flashcards- en één Quiz-koppeling) verdwijnen
+        // hier: welke werkvormen bij een week horen staat sinds deze versie in
+        // library_items zelf, op opleiding/blok/week. Er gaat niets verloren — die
+        // items stonden daar al, ze werden alleen dubbel bijgehouden.
         function upgradeSavedData(savedState) {
             if (!savedState) return generateInitialState();
             if (!savedState.programs) savedState.programs = {};
@@ -780,11 +874,7 @@
                     const block = program[blockKey];
                     Object.keys(block).forEach(weekKey => {
                         const week = block[weekKey];
-                        const oldOnderdelen = (week.onderdelen && typeof week.onderdelen === "object") ? week.onderdelen : {};
-                        week.onderdelen = {};
-                        ONDERDEEL_TYPES.forEach(type => {
-                            week.onderdelen[type] = normalizeOnderdeelData(oldOnderdelen[type]);
-                        });
+                        delete week.onderdelen;
                         delete week.extraOnderdelen;
 
                         // Garandeer dat week eigenaar bestaat in teamlijst, zo niet voeg toe
@@ -806,14 +896,6 @@
 
         // Zorgt dat een werkvorm-vakje precies de verwachte velden heeft (itemId + title),
         // ongeacht wat er in oudere/geïmporteerde data stond.
-        function normalizeOnderdeelData(obj) {
-            if (!obj || typeof obj !== "object") return emptyOnderdeelData();
-            return {
-                itemId: (typeof obj.itemId === "string" && obj.itemId) ? obj.itemId : null,
-                title: (typeof obj.title === "string" && obj.title) ? obj.title : null
-            };
-        }
-
         function generateInitialState() {
             return {
                 programs: {
@@ -859,6 +941,8 @@
             renderBlockTabs();
             renderDashboard();
             renderTeamInfo();
+            // Losstaand van de planning: de werkvormen komen uit library_items.
+            refreshLibrary();
         }
 
         function loadDefaultData() {
@@ -969,105 +1053,81 @@
             }
         }
 
-        // Alle werkvorm-vakjes van een week (Flashcards + Quiz) — de platte lijst die
-        // meetelt voor de voortgang. "Gereed" betekent hier: er is een itemId gekoppeld.
-        function allBoxItems(week) {
-            return ONDERDEEL_TYPES.map(type => week.onderdelen[type]);
-        }
-
+        // Een week kan nul, één of tien werkvormen bevatten, dus een percentage
+        // "gereed" zou een noemer moeten verzinnen die er niet is. In plaats daarvan
+        // tonen we gewoon hoeveel er zijn — per blok en over alle blokken heen.
         function renderDashboard() {
             document.getElementById("currentSelectionTitle").textContent = `${appState.currentProgram} - ${appState.currentBlock}`;
 
             const programData = appState.programs[appState.currentProgram] || {};
-            const blockData = programData[appState.currentBlock] || {};
+            const blockCount = werkvormCountForBlock(appState.currentBlock);
+            const grandTotal = Object.keys(programData).reduce((total, block) => total + werkvormCountForBlock(block), 0);
 
-            // 1. Berekening van het huidige geselecteerde blok
-            let blockTotal = 0;
-            let blockDone = 0;
+            const countEl = document.getElementById("blockWerkvormCount");
+            const labelEl = document.getElementById("blockWerkvormLabel");
+            if (libraryLoading && !Object.keys(libraryByWeek).length) {
+                countEl.textContent = "…";
+                labelEl.textContent = "werkvormen laden";
+            } else if (libraryError) {
+                countEl.textContent = "!";
+                labelEl.textContent = libraryError;
+            } else {
+                countEl.textContent = String(blockCount);
+                labelEl.textContent = blockCount === 1 ? "werkvorm in dit blok" : "werkvormen in dit blok";
+            }
 
-            Object.values(blockData).forEach(week => {
-                allBoxItems(week).forEach(item => {
-                    blockTotal++;
-                    if (item.itemId) blockDone++;
-                });
-            });
-
-            const blockPercentage = blockTotal > 0 ? Math.round((blockDone / blockTotal) * 100) : 0;
-
-            // Update blokstatistieken op UI
-            document.getElementById("blockProgressPercentage").textContent = `${blockPercentage}%`;
-            document.getElementById("blockProgressFraction").textContent = `${blockDone} van de ${blockTotal} werkvormen gekoppeld`;
-            document.getElementById("blockProgressBar").style.width = `${blockPercentage}%`;
-
-            // 2. TOTAALTELLING OVER ALLE 4 DE BLOKKEN HEEN
-            let grandTotal = 0;
-            let grandDone = 0;
-
-            Object.values(programData).forEach(block => {
-                Object.values(block).forEach(week => {
-                    allBoxItems(week).forEach(item => {
-                        grandTotal++;
-                        if (item.itemId) grandDone++;
-                    });
-                });
-            });
-
-            const grandPercentage = grandTotal > 0 ? Math.round((grandDone / grandTotal) * 100) : 0;
-            document.getElementById("grandTotalText").textContent = `${grandDone}/${grandTotal} (${grandPercentage}%)`;
+            document.getElementById("grandTotalText").textContent = `${grandTotal} in alle blokken`;
 
             renderWeeks();
         }
 
-        // Icoontjes per werkvorm-type
-        const WERKVORM_ICON = {
-            "Flashcards": `<svg class="w-4 h-4 text-indigo-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h2m0-14h6m-6 0v14m6-14h2a2 2 0 012 2v10a2 2 0 01-2 2h-2m0-14v14"></path></svg>`,
-            "Quiz": `<svg class="w-4 h-4 text-indigo-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`
-        };
-
-        // Bouwt de publieke, inlogvrije link naar een gekoppeld leermiddel
+        // Bouwt de publieke, inlogvrije link naar een werkvorm
         function publicWerkvormLink(itemId, type) {
-            const path = WERKVORM_PUBLIC_PATH[type] || "flashcards";
+            const path = WERKVORM_TYPES[type]?.path || "flashcards";
             return `${window.location.origin}/${path}?id=${encodeURIComponent(itemId)}`;
         }
 
-        // Rendert één werkvorm-vakje (Flashcards of Quiz) van een week: leeg → "+ Toevoegen",
-        // gekoppeld → titel + Voorbeeld/Kopieer link/Bewerken/Verwijderen
-        function werkvormBoxHTML(weekKey, weekInfo, type) {
-            const onderdeel = weekInfo.onderdelen[type];
-            const linked = !!onderdeel.itemId;
-            const boxStyle = linked
-                ? "bg-emerald-50 border-emerald-200"
-                : "bg-slate-50 border-slate-200";
-
-            let body;
-            if (!linked) {
-                body = `
-                    <button onclick="openWerkvormModal('${weekKey}', '${type}')" class="w-full mt-2 text-[11px] font-bold text-indigo-600 hover:bg-indigo-100 px-2 py-1.5 rounded-lg transition border border-dashed border-indigo-200">
-                        + Toevoegen
-                    </button>
-                `;
-            } else {
-                const title = escapeAttr(onderdeel.title || type);
-                body = `
+        // Rendert één werkvorm uit de bibliotheek als regel in de weekkaart.
+        function werkvormItemHTML(item) {
+            const label = werkvormLabel(item.type);
+            const title = escapeAttr(item.title || label);
+            return `
+                <div class="flex flex-col p-3 rounded-xl border border-emerald-200 bg-emerald-50 shadow-sm">
+                    <div class="flex items-center gap-1.5">
+                        ${werkvormIcon(item.type)}
+                        <span class="text-xs font-bold text-slate-800">${escapeAttr(label)}</span>
+                        <span class="ml-auto w-2 h-2 rounded-full bg-emerald-500" title="Gepubliceerd"></span>
+                    </div>
                     <p class="text-[10px] text-slate-500 truncate mt-1" title="${title}">${title}</p>
                     <div class="flex flex-wrap gap-1 mt-2">
-                        <button onclick="openWerkvormPreview('${onderdeel.itemId}', '${type}')" class="text-[9px] font-bold text-indigo-600 bg-white hover:bg-indigo-50 border border-indigo-200 px-2 py-1 rounded transition">Voorbeeld</button>
-                        <button onclick="copyWerkvormLink('${onderdeel.itemId}', '${type}')" class="text-[9px] font-bold text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 px-2 py-1 rounded transition">Kopieer link</button>
-                        <button onclick="openWerkvormModal('${weekKey}', '${type}')" class="text-[9px] font-bold text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 px-2 py-1 rounded transition">Bewerken</button>
-                        <button onclick="removeWerkvormLink('${weekKey}', '${type}')" class="text-[9px] font-bold text-red-500 bg-white hover:bg-red-50 border border-red-200 px-2 py-1 rounded transition">Verwijderen</button>
+                        <button onclick="openWerkvormPreview('${item.id}', '${item.type}')" class="text-[9px] font-bold text-indigo-600 bg-white hover:bg-indigo-50 border border-indigo-200 px-2 py-1 rounded transition">Voorbeeld</button>
+                        <button onclick="copyWerkvormLink('${item.id}', '${item.type}')" class="text-[9px] font-bold text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 px-2 py-1 rounded transition">Kopieer link</button>
+                        <button onclick="openWerkvormModal('${escapeAttr(item.week || "")}', '${item.type}', '${item.id}')" class="text-[9px] font-bold text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 px-2 py-1 rounded transition">Bewerken</button>
+                        <button onclick="deleteWerkvorm('${item.id}')" class="text-[9px] font-bold text-red-500 bg-white hover:bg-red-50 border border-red-200 px-2 py-1 rounded transition">Verwijderen</button>
                     </div>
-                `;
-            }
+                </div>
+            `;
+        }
+
+        // Alle werkvormen van één week, plus de knop om er een toe te voegen.
+        function weekWerkvormenHTML(weekKey) {
+            const items = werkvormenForWeek(appState.currentBlock, weekKey);
+
+            const leeg = `
+                <div class="col-span-full flex flex-col items-center justify-center py-4 rounded-xl border border-dashed border-slate-200 bg-slate-50">
+                    <p class="text-[11px] text-slate-400 font-semibold">Nog geen werkvormen in deze week</p>
+                </div>
+            `;
+
+            const grid = items.length
+                ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${items.map(werkvormItemHTML).join("")}</div>`
+                : leeg;
 
             return `
-                <div class="flex flex-col p-3 rounded-xl border shadow-sm ${boxStyle}">
-                    <div class="flex items-center gap-1.5">
-                        ${WERKVORM_ICON[type] || ""}
-                        <span class="text-xs font-bold text-slate-800">${type}</span>
-                        <span class="ml-auto w-2 h-2 rounded-full ${linked ? 'bg-emerald-500' : 'bg-slate-300'}" title="${linked ? 'Gekoppeld' : 'Nog niet gekoppeld'}"></span>
-                    </div>
-                    ${body}
-                </div>
+                ${grid}
+                <button onclick="openWerkvormModal('${escapeAttr(weekKey)}', null, null)" class="w-full mt-3 text-[11px] font-bold text-indigo-600 hover:bg-indigo-100 px-2 py-2 rounded-lg transition border border-dashed border-indigo-200">
+                    + Werkvorm toevoegen
+                </button>
             `;
         }
 
@@ -1080,15 +1140,11 @@
             Object.keys(blockData).forEach(weekKey => {
                 const weekInfo = blockData[weekKey];
 
-                // Bereken voortgang per week: aantal gekoppelde werkvormen van de 2 mogelijke
-                const weekBoxItems = allBoxItems(weekInfo);
-                let wkTotal = weekBoxItems.length;
-                let wkDone = weekBoxItems.filter(d => d.itemId).length;
-                let wkProgress = wkTotal > 0 ? Math.round((wkDone / wkTotal) * 100) : 0;
+                const wkCount = werkvormenForWeek(appState.currentBlock, weekKey).length;
 
-                // Check of de week verborgen moet worden obv filter
-                if (appState.currentFilter === "todo" && wkProgress === 100) {
-                    return; // Sla deze week over als hij 100% is en filter op "todo" staat
+                // Filter "alleen lege weken": weken die al iets bevatten overslaan
+                if (appState.currentFilter === "todo" && wkCount > 0) {
+                    return;
                 }
 
                 const card = document.createElement("div");
@@ -1110,22 +1166,12 @@
                             </div>
                         </div>
                         <div class="text-right">
-                            <span class="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-md" id="pct-${weekKey}">${wkProgress}% gereed</span>
-                            <div class="w-16 bg-slate-100 h-1.5 rounded-full mt-2 overflow-hidden ml-auto">
-                                <div class="bg-indigo-600 h-full rounded-full transition-all duration-300" style="width: ${wkProgress}%" id="bar-${weekKey}"></div>
-                            </div>
+                            <span class="text-xs font-bold ${wkCount > 0 ? 'text-emerald-700 bg-emerald-50' : 'text-slate-500 bg-slate-100'} px-2 py-1 rounded-md" id="count-${weekKey}">${wkCount} ${wkCount === 1 ? 'werkvorm' : 'werkvormen'}</span>
                         </div>
                     </div>
                 `;
 
-                // Precies twee vakjes per week: Flashcards en Quiz
-                let boxesHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">`;
-                ONDERDEEL_TYPES.forEach(type => {
-                    boxesHTML += werkvormBoxHTML(weekKey, weekInfo, type);
-                });
-                boxesHTML += `</div>`;
-
-                card.innerHTML = headerHTML + boxesHTML;
+                card.innerHTML = headerHTML + weekWerkvormenHTML(weekKey);
                 container.appendChild(card);
             });
 
@@ -1133,8 +1179,8 @@
                 container.innerHTML = `
                     <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-12 text-center">
                         <svg class="w-12 h-12 text-slate-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
-                        <p class="text-sm font-semibold text-slate-500">Alle openstaande weken in dit blok zijn afgerond! 🎉</p>
-                        <button onclick="setFilter('all')" class="mt-4 text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg hover:bg-indigo-100 transition">Toon alle afgeronde weken</button>
+                        <p class="text-sm font-semibold text-slate-500">Elke week in dit blok bevat al minstens één werkvorm. 🎉</p>
+                        <button onclick="setFilter('all')" class="mt-4 text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg hover:bg-indigo-100 transition">Toon alle weken</button>
                     </div>
                 `;
             }
@@ -1152,6 +1198,7 @@
             renderBlockTabs();
             renderTeamInfo();
             renderDashboard();
+            refreshLibrary();
         }
 
         function selectBlock(block) {
@@ -1172,12 +1219,6 @@
                 : "px-3 py-1 text-xs font-semibold rounded-lg bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition";
             
             renderDashboard();
-        }
-
-        // Vindt het werkvorm-vakje (Flashcards of Quiz) van een specifieke week
-        function getOnderdeel(weekKey, type) {
-            const week = appState.programs[appState.currentProgram][appState.currentBlock][weekKey];
-            return week ? week.onderdelen[type] : null;
         }
 
         // Wijzig de eigenaar van een specifieke week
@@ -1214,28 +1255,77 @@
         //  inloggen werkt. Eén-op-één: elk weekvakje bezit zijn eigen item.
         // ============================================================
 
-        async function openWerkvormModal(weekKey, type) {
-            const onderdeel = getOnderdeel(weekKey, type);
-            if (!onderdeel) return;
+        // Tekent de keuzeknoppen voor het soort werkvorm. Bij bewerken staat het type
+        // vast (het item bestaat al onder dat type in de bibliotheek), bij toevoegen
+        // kiest de gebruiker hier tussen Quiz, Flashcards en wat er later bijkomt.
+        function renderWerkvormTypeOptions(selectedType, locked) {
+            const container = document.getElementById("werkvormTypeOptions");
+            container.innerHTML = WERKVORM_TYPE_KEYS.map(key => {
+                const active = key === selectedType;
+                const base = "flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold transition text-left";
+                const style = active
+                    ? "border-indigo-500 bg-indigo-50 text-indigo-700"
+                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50";
+                return `
+                    <button type="button" ${locked ? "disabled" : ""} onclick="selectWerkvormType('${key}')"
+                        class="${base} ${style} ${locked && !active ? 'opacity-40 cursor-not-allowed' : ''}">
+                        ${werkvormIcon(key)}
+                        <span>${escapeAttr(werkvormLabel(key))}</span>
+                    </button>
+                `;
+            }).join("");
 
-            pendingWerkvorm = { weekKey, type, itemId: onderdeel.itemId, mode: onderdeel.itemId ? "edit" : "create" };
+            document.getElementById("werkvormTypeChooser").classList.toggle("hidden", locked);
+        }
+
+        // Wisselt van soort tijdens het toevoegen. De standaardtitel loopt mee zolang
+        // de gebruiker hem niet zelf heeft aangepast.
+        function selectWerkvormType(type) {
+            if (!pendingWerkvorm || pendingWerkvorm.mode === "edit") return;
+            const titleInput = document.getElementById("werkvormTitleInput");
+            const wasDefault = titleInput.value === defaultWerkvormTitle(pendingWerkvorm.weekKey, pendingWerkvorm.type);
+
+            pendingWerkvorm.type = type;
+            if (wasDefault || !titleInput.value.trim()) {
+                titleInput.value = defaultWerkvormTitle(pendingWerkvorm.weekKey, type);
+            }
+            document.getElementById("werkvormModalTitle").textContent = `${werkvormLabel(type)} toevoegen`;
+            renderWerkvormTypeOptions(type, false);
+        }
+
+        function defaultWerkvormTitle(weekKey, type) {
+            return `${weekKey} - ${werkvormLabel(type)}`;
+        }
+
+        /**
+         * Opent het scherm om een werkvorm toe te voegen of te bewerken.
+         * `type`/`itemId` leeg = nieuwe werkvorm; de gebruiker kiest dan zelf het soort.
+         * Een week kan zoveel werkvormen bevatten als nodig, ook meerdere van hetzelfde soort.
+         */
+        async function openWerkvormModal(weekKey, type, itemId) {
+            const isEdit = !!itemId;
+            const chosenType = type || WERKVORM_TYPE_KEYS[0];
+            pendingWerkvorm = { weekKey, type: chosenType, itemId: itemId || null, mode: isEdit ? "edit" : "create" };
             pendingWerkvormHtml = "";
 
-            document.getElementById("werkvormModalTitle").textContent = `${type} ${pendingWerkvorm.mode === "edit" ? "bewerken" : "toevoegen"}`;
+            const existing = isEdit ? werkvormenForWeek(appState.currentBlock, weekKey).find(i => i.id === itemId) : null;
+
+            document.getElementById("werkvormModalTitle").textContent = `${werkvormLabel(chosenType)} ${isEdit ? "bewerken" : "toevoegen"}`;
             document.getElementById("werkvormModalSubtitle").textContent = `${appState.currentProgram} · ${appState.currentBlock} · ${weekKey}`;
-            document.getElementById("werkvormTitleInput").value = onderdeel.title || `${weekKey} - ${type}`;
+            document.getElementById("werkvormTitleInput").value = existing?.title || defaultWerkvormTitle(weekKey, chosenType);
             document.getElementById("werkvormHtmlInput").value = "";
             document.getElementById("werkvormFileInput").value = "";
+            renderWerkvormTypeOptions(chosenType, isEdit);
 
             document.getElementById("werkvormNoCloudNotice").classList.toggle("hidden", cloudConfigured());
             document.getElementById("werkvormModal").classList.remove("hidden");
 
-            if (pendingWerkvorm.mode === "edit" && cloudConfigured()) {
+            if (isEdit && cloudConfigured()) {
                 try {
-                    const { data, error } = await CLOUD.client.from("library_items").select("title,data").eq("id", onderdeel.itemId).maybeSingle();
+                    const { data, error } = await CLOUD.client.from("library_items").select("title,data").eq("id", itemId).maybeSingle();
                     if (error) throw error;
                     if (data) {
-                        document.getElementById("werkvormTitleInput").value = data.title || onderdeel.title || type;
+                        document.getElementById("werkvormTitleInput").value = data.title || existing?.title || werkvormLabel(chosenType);
                         const html = (data.data && typeof data.data.html === "string") ? data.data.html : "";
                         pendingWerkvormHtml = html;
                         document.getElementById("werkvormHtmlInput").value = html;
@@ -1291,15 +1381,16 @@
             }
 
             const { weekKey, type } = pendingWerkvorm;
-            const tableType = WERKVORM_TABLE_TYPE[type];
             const data = { html };
             const isNew = pendingWerkvorm.mode === "create";
+            // Elke nieuwe werkvorm krijgt een eigen id, ook als er in deze week al een
+            // werkvorm van hetzelfde soort staat — daarom kunnen er meerdere naast elkaar.
             const id = pendingWerkvorm.itemId || generateId("lib");
 
             try {
                 if (isNew) {
                     const { error } = await CLOUD.client.from("library_items").insert({
-                        id, type: tableType, title, data,
+                        id, type, title, data,
                         program: appState.currentProgram, block: appState.currentBlock, week: weekKey
                     });
                     if (error) throw error;
@@ -1310,16 +1401,12 @@
                     if (error) throw error;
                 }
 
-                const onderdeel = getOnderdeel(weekKey, type);
-                onderdeel.itemId = id;
-                onderdeel.title = title;
                 // Vanaf hier is het een bestaand item: een volgende opslag is een update, geen insert
                 pendingWerkvorm.itemId = id;
                 pendingWerkvorm.mode = "edit";
-                saveToLocalStorage();
-                renderDashboard();
                 closeWerkvormModal();
-                showToast(`${type} opgeslagen!`);
+                showToast(`${werkvormLabel(type)} opgeslagen!`);
+                await refreshLibrary();
             } catch (e) {
                 console.error("Opslaan van werkvorm mislukt:", e);
                 showToast("Opslaan mislukt — probeer het opnieuw.", true);
@@ -1330,31 +1417,32 @@
             await persistWerkvormItem();
         }
 
-        function removeWerkvormLink(weekKey, type) {
-            const onderdeel = getOnderdeel(weekKey, type);
-            if (!onderdeel || !onderdeel.itemId) return;
-            const itemId = onderdeel.itemId;
+        // Verwijdert één werkvorm uit de bibliotheek. Omdat de weekkaart rechtstreeks
+        // uit de bibliotheek leest, is dit meteen ook het loskoppelen van de week.
+        function deleteWerkvorm(itemId) {
+            const item = Object.values(libraryByWeek).flat().find(i => i.id === itemId);
+            const label = item ? (item.title || werkvormLabel(item.type)) : "deze werkvorm";
 
             openConfirmModal(
-                `${type} verwijderen?`,
-                `Weet je zeker dat je <strong>${escapeAttr(onderdeel.title || type)}</strong> wilt verwijderen? De publieke link stopt daarna met werken.`,
+                "Werkvorm verwijderen?",
+                `Weet je zeker dat je <strong>${escapeAttr(label)}</strong> wilt verwijderen? De publieke link stopt daarna met werken.`,
                 async () => {
-                    if (cloudConfigured()) {
-                        try {
-                            const { error } = await CLOUD.client.from("library_items").delete().eq("id", itemId);
-                            if (error) throw error;
-                        } catch (e) {
-                            showToast("Verwijderen uit database mislukt.", true);
-                            closeConfirmModal();
-                            return;
-                        }
+                    if (!cloudConfigured()) {
+                        showToast("Vereist een ingestelde database (zie README).", true);
+                        closeConfirmModal();
+                        return;
                     }
-                    onderdeel.itemId = null;
-                    onderdeel.title = null;
-                    saveToLocalStorage();
-                    renderDashboard();
+                    try {
+                        const { error } = await CLOUD.client.from("library_items").delete().eq("id", itemId);
+                        if (error) throw error;
+                    } catch (e) {
+                        showToast("Verwijderen uit database mislukt.", true);
+                        closeConfirmModal();
+                        return;
+                    }
                     closeConfirmModal();
-                    showToast(`${type} verwijderd.`);
+                    showToast("Werkvorm verwijderd.");
+                    await refreshLibrary();
                 }
             );
         }
@@ -1433,19 +1521,19 @@
             }
 
             list.innerHTML = rows.map(row => {
-                const type = row.type === "quiz" ? "Quiz" : "Flashcards";
+                const label = werkvormLabel(row.type);
                 const updated = row.updated_at ? new Date(row.updated_at).toLocaleDateString("nl-NL") : "";
                 return `
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-white border border-slate-100 rounded-xl shadow-sm">
                         <div class="min-w-0">
-                            <p class="text-xs font-bold text-slate-800 truncate">${escapeAttr(row.title || type)}</p>
-                            <p class="text-[10px] text-slate-400">${type} · ${escapeAttr(row.program || '?')} · ${escapeAttr(row.block || '?')} · ${escapeAttr(row.week || '?')} · bijgewerkt ${updated}</p>
+                            <p class="text-xs font-bold text-slate-800 truncate">${escapeAttr(row.title || label)}</p>
+                            <p class="text-[10px] text-slate-400">${escapeAttr(label)} · ${escapeAttr(row.program || '?')} · ${escapeAttr(row.block || '?')} · ${escapeAttr(row.week || '?')} · bijgewerkt ${updated}</p>
                         </div>
                         <div class="flex flex-wrap gap-1 shrink-0">
-                            <button onclick="openWerkvormPreview('${row.id}', '${type}')" class="text-[9px] font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-2 py-1 rounded transition">Voorbeeld</button>
-                            <button onclick="copyWerkvormLink('${row.id}', '${type}')" class="text-[9px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded transition">Kopieer link</button>
+                            <button onclick="openWerkvormPreview('${row.id}', '${row.type}')" class="text-[9px] font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-2 py-1 rounded transition">Voorbeeld</button>
+                            <button onclick="copyWerkvormLink('${row.id}', '${row.type}')" class="text-[9px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded transition">Kopieer link</button>
                             <button onclick="goToWeekFromBibliotheek('${escapeAttr(row.program || '')}', '${escapeAttr(row.block || '')}', '${escapeAttr(row.week || '')}')" class="text-[9px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded transition">Ga naar week</button>
-                            <button onclick="deleteLibraryItemFromBibliotheek('${row.id}', '${escapeAttr(row.program || '')}', '${escapeAttr(row.block || '')}', '${escapeAttr(row.week || '')}', '${type}')" class="text-[9px] font-bold text-red-500 bg-red-50 hover:bg-red-100 px-2 py-1 rounded transition">Verwijderen</button>
+                            <button onclick="deleteLibraryItemFromBibliotheek('${row.id}')" class="text-[9px] font-bold text-red-500 bg-red-50 hover:bg-red-100 px-2 py-1 rounded transition">Verwijderen</button>
                         </div>
                     </div>
                 `;
@@ -1480,7 +1568,7 @@
             }, 100);
         }
 
-        async function deleteLibraryItemFromBibliotheek(itemId, program, block, week, type) {
+        async function deleteLibraryItemFromBibliotheek(itemId) {
             openConfirmModal(
                 "Item verwijderen?",
                 "Weet je zeker dat je dit item uit de bibliotheek wilt verwijderen? De publieke link stopt daarna met werken.",
@@ -1494,16 +1582,9 @@
                         return;
                     }
 
-                    const onderdeel = program && appState.programs[program]?.[block]?.[week]?.onderdelen?.[type];
-                    if (onderdeel && onderdeel.itemId === itemId) {
-                        onderdeel.itemId = null;
-                        onderdeel.title = null;
-                        saveToLocalStorage();
-                        renderDashboard();
-                    }
-
                     closeConfirmModal();
                     showToast("Item verwijderd.");
+                    await refreshLibrary();
                     openBibliotheekModal();
                 }
             );
