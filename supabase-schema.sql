@@ -1,5 +1,5 @@
 -- ============================================================
---  OOK Classroom Planner — databaseschema
+--  Online Onderwijsmateriaal Planner — databaseschema
 -- ------------------------------------------------------------
 --  Plak dit complete bestand in Supabase:
 --    Supabase -> SQL Editor -> New query -> plakken -> Run.

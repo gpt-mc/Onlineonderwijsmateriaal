@@ -1,5 +1,5 @@
 // ============================================================
-//  OOK Classroom Planner — configuratie
+//  Online Onderwijsmateriaal Planner — configuratie
 // ------------------------------------------------------------
 //  Vul hieronder je eigen Supabase-gegevens in (zie README, stap 3).
 //

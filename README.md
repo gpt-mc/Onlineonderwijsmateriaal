@@ -1,4 +1,4 @@
-# OOK Classroom — Contentontwikkeling Planner
+# Online Onderwijsmateriaal — Contentontwikkeling Planner
 
 De planner online zetten met een gedeelde database (Supabase) en Google-login
 (alleen `@maascollege.nl`), gehost op Vercel.
